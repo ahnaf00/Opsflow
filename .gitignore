@@ -1,3 +1,4 @@
+# ---- Application (existing) ----
 node_modules/
 frontend/dist/
 backend/.env
@@ -10,3 +11,18 @@ frontend/.env
 coverage/
 *.sql.gz
 *.dump
+
+# ---- Platform: secrets and state, never commit ----
+*.env
+!.env.example
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example
+kubeconfig*
+*.kubeconfig
+*.pem
+*.key
+id_rsa*
+.vagrant/
