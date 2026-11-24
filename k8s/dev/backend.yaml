@@ -1,0 +1,64 @@
+# D2-02.2 Backend API: Deployment + ClusterIP Service (not exposed outside the cluster).
+apiVersion: v1
+kind: Service
+metadata:
+  name: opsflow-backend          # nginx in the frontend proxies to http://opsflow-backend:8080
+  namespace: opsflow-dev
+  labels: { app: opsflow-backend, team: sirius, env: dev }
+spec:
+  type: ClusterIP
+  selector: { app: opsflow-backend }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opsflow-backend
+  namespace: opsflow-dev
+  labels: { app: opsflow-backend, team: sirius, env: dev }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opsflow-backend }
+  template:
+    metadata:
+      labels: { app: opsflow-backend, team: sirius, env: dev }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000          # "node" user in node:22-alpine
+        runAsGroup: 1000
+      containers:
+        - name: backend
+          image: opsflow-backend:IMAGE_TAG     # replaced at deploy time (scripts/dev/deploy.sh)
+          imagePullPolicy: Never               # DEV: image imported into K3s, no registry yet
+          ports:
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - configMapRef: { name: opsflow-backend-config }
+          env:
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: mysql-credentials, key: MYSQL_USER } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: mysql-credentials, key: MYSQL_PASSWORD } }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:                       # process alive (does not depend on MySQL)
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:                      # only receive traffic when MySQL is reachable
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }

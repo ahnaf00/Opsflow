@@ -1,0 +1,42 @@
+# D2-02.2 Frontend: nginx serving the React build and proxying /api, /health, /metrics
+# to the backend Service. Exposed to the host by frontend-nodeport.yaml (port 30080).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opsflow-frontend
+  namespace: opsflow-dev
+  labels: { app: opsflow-frontend, team: sirius, env: dev }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opsflow-frontend }
+  template:
+    metadata:
+      labels: { app: opsflow-frontend, team: sirius, env: dev }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101           # nginx-unprivileged user
+        runAsGroup: 101
+      containers:
+        - name: frontend
+          image: opsflow-frontend:IMAGE_TAG    # replaced at deploy time (scripts/dev/deploy.sh)
+          imagePullPolicy: Never
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: BACKEND_URL, value: "http://opsflow-backend:8080" }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }

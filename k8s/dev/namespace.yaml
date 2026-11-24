@@ -1,0 +1,6 @@
+# D2-02.1 DEV namespace. Labels identify team and environment on every resource.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opsflow-dev
+  labels: { team: sirius, env: dev }

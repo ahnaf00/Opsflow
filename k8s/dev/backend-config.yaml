@@ -1,0 +1,18 @@
+# D2-02.1 Non-secret backend settings. DB_USER / DB_PASSWORD come from the Secret
+# "mysql-credentials" (scripts/dev/create-secrets.sh), never from Git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opsflow-backend-config
+  namespace: opsflow-dev
+  labels: { app: opsflow-backend, team: sirius, env: dev }
+data:
+  NODE_ENV: production
+  PORT: "8080"
+  DB_HOST: mysql            # headless Service from mysql.yaml
+  DB_PORT: "3306"
+  DB_NAME: opsflow
+  APP_ENV: DEV
+  # Browsers send Origin on POST/PATCH even through the nginx proxy, so the
+  # address users open must be allowed.
+  CORS_ORIGINS: "http://192.168.56.10:30080,http://localhost:30080"
