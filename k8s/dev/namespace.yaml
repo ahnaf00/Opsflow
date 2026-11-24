@@ -1,0 +1,7 @@
+# D2-02.1 DEV namespace. scripts/dev/create-secrets.sh also creates it if missing;
+# this manifest makes it declarative and carries the team/env labels.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opsflow-dev
+  labels: { team: sirius, env: dev }
