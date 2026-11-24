@@ -54,7 +54,8 @@ spec:
           startupProbe:
             exec: { command: ["mysqladmin", "ping", "-h", "127.0.0.1"] }
             periodSeconds: 5
-            failureThreshold: 36        # up to 3 min for first-time initialisation
+            timeoutSeconds: 5           # default 1s is too short on the DEV VM
+            failureThreshold: 120       # up to 10 min for first-time initialisation (slow DEV VM)
           readinessProbe:
             exec: { command: ["mysqladmin", "ping", "-h", "127.0.0.1"] }
             periodSeconds: 10

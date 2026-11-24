@@ -1,0 +1,20 @@
+# D2-03.2 Backend connection config for DEV (non-secret values only).
+# DB_USER / DB_PASSWORD are NOT here: the backend Deployment reads them from the
+# Secret "mysql-credentials" (scripts/dev/create-secrets.sh), so the app connects as
+# the same user the MySQL image created on first start.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opsflow-backend-config
+  namespace: opsflow-dev
+  labels: { app: opsflow-backend, team: sirius, env: dev }
+data:
+  NODE_ENV: production
+  PORT: "8080"
+  APP_ENV: DEV
+  DB_HOST: mysql            # headless Service from k8s/dev/mysql.yaml
+  DB_PORT: "3306"
+  DB_NAME: opsflow
+  # The browser calls the API through nginx on the NodePort, so this is the only
+  # origin the backend must accept (requests without an Origin header are allowed).
+  CORS_ORIGINS: http://192.168.56.10:30080
