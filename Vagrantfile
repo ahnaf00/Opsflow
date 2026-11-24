@@ -1,4 +1,4 @@
-# DEV environment: one Ubuntu VM running single-node K3s (and Jenkins from Day 2).
+# DEV environment: one Ubuntu VM running single-node K3s and Jenkins.
 # Rebuild: vagrant destroy -f && vagrant up   (no manual steps)
 
 VM_IP     = "192.168.56.10"
@@ -11,11 +11,14 @@ Vagrant.configure("2") do |config|
   config.vm.network "private_network", ip: VM_IP
 
   config.vm.provider "virtualbox" do |vb|
-    vb.name   = "opsflow-dev"
+    vb.name   = "opsflow-dev-sirius"
     vb.cpus   = VM_CPUS
     vb.memory = VM_MEMORY
   end
 
   config.vm.provision "shell", path: "provisioning/bootstrap.sh"
   config.vm.provision "shell", path: "provisioning/k3s.sh", env: { "NODE_IP" => VM_IP }
+  config.vm.provision "shell", path: "provisioning/docker.sh"
+  config.vm.provision "shell", path: "provisioning/jenkins.sh",
+    env: { "JENKINS_ADMIN_PASSWORD" => ENV.fetch("JENKINS_ADMIN_PASSWORD", "") }
 end
