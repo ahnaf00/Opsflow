@@ -1,4 +1,5 @@
-# D2-02.1 DEV namespace. Labels identify team and environment on every resource.
+# D2-02.1 DEV namespace. scripts/dev/create-secrets.sh also creates it if missing;
+# this manifest makes it declarative and carries the team/env labels.
 apiVersion: v1
 kind: Namespace
 metadata:

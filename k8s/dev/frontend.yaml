@@ -1,5 +1,19 @@
-# D2-02.2 Frontend: nginx serving the React build and proxying /api, /health, /metrics
-# to the backend Service. Exposed to the host by frontend-nodeport.yaml (port 30080).
+# D2-02.2 Frontend Deployment + ClusterIP Service for DEV.
+# The pods carry app=opsflow-frontend, which k8s/dev/frontend-nodeport.yaml selects to
+# publish them on http://192.168.56.10:30080. nginx proxies /api, /health and /metrics
+# to the opsflow-backend Service (BACKEND_URL default in frontend/Dockerfile).
+apiVersion: v1
+kind: Service
+metadata:
+  name: opsflow-frontend
+  namespace: opsflow-dev
+  labels: { app: opsflow-frontend, team: sirius, env: dev }
+spec:
+  type: ClusterIP
+  selector: { app: opsflow-frontend }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,35 +22,51 @@ metadata:
   labels: { app: opsflow-frontend, team: sirius, env: dev }
 spec:
   replicas: 1
+  revisionHistoryLimit: 5
   selector:
     matchLabels: { app: opsflow-frontend }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
   template:
     metadata:
       labels: { app: opsflow-frontend, team: sirius, env: dev }
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 101           # nginx-unprivileged user
+        runAsUser: 101           # nginx-unprivileged
         runAsGroup: 101
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: frontend
-          image: opsflow-frontend:IMAGE_TAG    # replaced at deploy time (scripts/dev/deploy.sh)
+          image: opsflow-frontend:IMAGE_TAG  # set by scripts/dev/deploy.sh
           imagePullPolicy: Never
           ports:
             - { name: http, containerPort: 8080 }
-          env:
-            - { name: BACKEND_URL, value: "http://opsflow-backend:8080" }
           resources:
-            requests: { cpu: 50m, memory: 64Mi }
-            limits: { cpu: 250m, memory: 128Mi }
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
           livenessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 15
             timeoutSeconds: 3
           readinessProbe:
             httpGet: { path: /, port: http }
-            periodSeconds: 10
+            periodSeconds: 5
             timeoutSeconds: 3
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: { drop: ["ALL"] }
+          # Read-only root FS: nginx needs only these writable paths. The image's
+          # entrypoint renders nginx.conf.template into /etc/nginx/conf.d at start,
+          # and nginx-unprivileged keeps its pid and temp files under /tmp.
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: conf-d, mountPath: /etc/nginx/conf.d }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 32Mi }
+        - name: conf-d
+          emptyDir: { sizeLimit: 1Mi }
