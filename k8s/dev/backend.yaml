@@ -41,8 +41,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: backend
-          image: opsflow-backend:1.0.0   # loaded into K3s by scripts/dev/load-images.sh
-          imagePullPolicy: IfNotPresent
+          image: opsflow-backend:IMAGE_TAG   # set by scripts/dev/deploy.sh
+          imagePullPolicy: Never
           ports:
             - { name: http, containerPort: 8080 }
           envFrom:

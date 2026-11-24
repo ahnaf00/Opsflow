@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# D2-02.3 Load locally built images into the DEV VM's K3s (containerd).
-# Run on the host, from the repo root, after building the images. The VM has no Docker,
-# so the images are streamed through "docker save" into "k3s ctr images import".
-# Usage: scripts/dev/load-images.sh [version]     (default 1.0.0)
+# D2-02.3 Import images built by Jenkins (Docker in the DEV VM) into K3s (containerd).
+# Run inside the VM. Usage: scripts/dev/load-images.sh <image-tag>
 set -euo pipefail
-V="${1:-1.0.0}"
+TAG="${1:?usage: load-images.sh <image-tag>  e.g. 1.0.0-a1b2c3d}"
 
 for img in opsflow-backend opsflow-frontend; do
-  echo "loading $img:$V ..."
-  docker save "$img:$V" | vagrant ssh -c "sudo k3s ctr images import -"
+  docker image inspect "$img:$TAG" >/dev/null   # fails clearly if Jenkins did not build it
+  echo "importing $img:$TAG into k3s ..."
+  docker save "$img:$TAG" | sudo k3s ctr images import -
 done
-vagrant ssh -c "sudo k3s ctr images ls | grep opsflow"
+sudo k3s ctr images ls | grep -E "opsflow-(backend|frontend):$TAG"
