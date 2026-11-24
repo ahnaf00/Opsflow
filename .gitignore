@@ -25,4 +25,4 @@ kubeconfig*
 *.pem
 *.key
 id_rsa*
-.vagrant/
+.vagrant/*.zip
