@@ -30,6 +30,16 @@ output "availability_zone" {
   value       = aws_subnet.public.availability_zone
 }
 
+output "node_security_group_id" {
+  description = "Security group of the PROD node (D3-03.3)."
+  value       = aws_security_group.node.id
+}
+
+output "node_ingress_rules" {
+  description = "What the PROD node accepts, and from where."
+  value       = sort([for k, r in local.node_ingress_rules : "tcp/${r.port} from ${r.cidr} (${r.name})"])
+}
+
 output "permissions_boundary_arn" {
   description = "Boundary every IAM role and user must carry."
   value       = local.permissions_boundary_arn
