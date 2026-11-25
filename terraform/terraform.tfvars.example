@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Never commit the real file.
+#   cp terraform.tfvars.example terraform.tfvars
+
+# Engineer responsible for the resources (Owner tag).
+owner = "firstname.lastname"
+
+# Office public IP as a single /32. Find it on an office machine with:
+#   curl -s https://checkip.amazonaws.com
+# Record it in docs/assumptions-log.md (A-06); re-apply if it changes.
+admin_cidrs = ["203.0.113.10/32"]
+
+# Defaults that normally stay as they are (see variables.tf):
+# region             = "us-east-2"
+# aws_profile        = "nexora"
+# vpc_cidr           = "10.15.0.0/16"
+# public_subnet_cidr = "10.15.1.0/24"
+# availability_zone  = "us-east-2a"
