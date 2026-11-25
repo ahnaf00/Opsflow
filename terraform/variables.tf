@@ -99,3 +99,28 @@ variable "admin_cidrs" {
     error_message = "admin_cidrs must contain at least one single address in /32 form, e.g. 203.0.113.10/32. Never 0.0.0.0/0."
   }
 }
+
+# ---- Security group (used from D3-03.3) ------------------------------------------------------
+
+variable "app_port" {
+  description = "Port OpsFlow is reached on: the frontend NodePort, the same as DEV (k8s/dev/frontend-nodeport.yaml)."
+  type        = number
+  default     = 30080
+
+  validation {
+    condition     = var.app_port >= 30000 && var.app_port <= 32767
+    error_message = "app_port must be a Kubernetes NodePort (30000-32767)."
+  }
+}
+
+variable "monitoring_ports" {
+  description = "Ports Prometheus in the DEV VM scrapes through the office IP (A-09, DR-4). 9100 = node-exporter."
+  type        = list(number)
+  default     = [9100]
+
+  validation {
+    # Handbook 5.3: the Kubernetes API, etcd, kubelet and MySQL are never opened.
+    condition     = alltrue([for p in var.monitoring_ports : !contains([22, 2379, 2380, 3306, 6443, 10250], p)])
+    error_message = "monitoring_ports must not include 6443, 2379, 2380, 3306, 10250 or 22."
+  }
+}
