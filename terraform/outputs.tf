@@ -15,6 +15,21 @@ output "name_prefix" {
   value       = local.name_prefix
 }
 
+output "vpc_id" {
+  description = "Team Sirius PROD VPC (D3-03.2)."
+  value       = aws_vpc.main.id
+}
+
+output "public_subnet_id" {
+  description = "The public subnet the PROD instance runs in."
+  value       = aws_subnet.public.id
+}
+
+output "availability_zone" {
+  description = "The single AZ PROD runs in (record it in the architecture diagram)."
+  value       = aws_subnet.public.availability_zone
+}
+
 output "permissions_boundary_arn" {
   description = "Boundary every IAM role and user must carry."
   value       = local.permissions_boundary_arn
