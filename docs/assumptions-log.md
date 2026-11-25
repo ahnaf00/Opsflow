@@ -17,10 +17,7 @@ No clarification is given by the engineering lead. Where the documents are silen
 | A-11 | 23 Nov | Planning | Daily estimate rule | Team estimates add up to 8 h per day, as instructed | Safayet Ullah Neyam | Agreed |
 | A-12 | 23 Nov | Team | Sumaiya Morshed absent Day 1 | Day 1 tasks reassigned to Safayet Ullah Neyam and Ahnaf Anan; handover Day 2 | Safayet Ullah Neyam | Agreed |
 | A-13 | 23 Nov | Data | Data used | Synthetic sample data only (`database/02_seed.sql`) | Ahnaf Anan | Agreed |
-<<<<<<< Updated upstream
-| A-14 | 25 Nov | AWS | Region, tags and names | `us-east-2`; tags Team=t05-sirius, Project=nexora-opsflow, Environment=prod, Owner, ManagedBy=terraform (+ TeamName=sirius on IAM); names per AWS Usage Guidelines 5.1 | Ahnaf Anan | Agreed |
-| A-15 | 25 Nov | Terraform | Where state is kept | S3 bucket `nexora-sirius-tfstate-0408` (versioned, encrypted, public access blocked), `use_lockfile = true`; created once by `scripts/aws/bootstrap-tfstate.sh`; deleted last at clean-up | Ahnaf Anan | Proposed |
-| A-16 | 25 Nov | Terraform | Who applies | One engineer applies at a time, announced in the team chat; each engineer uses their own `nexora` CLI profile | Ahnaf Anan | Proposed |
-=======
 | A-14 | 24 Nov | Images | Dockerfiles used node:22, README requires Node.js 24+ | Changed to node:24-alpine (README is the client's stated requirement; 24 is current LTS). Tests and DEV re-verified | Ahnaf Anan | Agreed |
->>>>>>> Stashed changes
+| A-15 | 25 Nov | AWS | Region, tags and names | `us-east-2`; tags Team=t05-sirius, Project=nexora-opsflow, Environment=prod, Owner, ManagedBy=terraform (+ TeamName=sirius on IAM); names per AWS Usage Guidelines 5.1 | Ahnaf Anan | Agreed |
+| A-16 | 25 Nov | Terraform | Where state is kept | S3 bucket `nexora-sirius-tfstate-0408` (versioned, encrypted, public access blocked), `use_lockfile = true`; created once by `scripts/aws/bootstrap-tfstate.sh`; deleted last at clean-up | Ahnaf Anan | Proposed |
+| A-17 | 25 Nov | Terraform | Who applies | One engineer applies at a time, announced in the team chat; each engineer uses their own `nexora` CLI profile | Ahnaf Anan | Proposed |
