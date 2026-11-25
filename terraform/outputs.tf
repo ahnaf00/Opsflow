@@ -50,6 +50,31 @@ output "ec2_instance_profile_name" {
   value       = aws_iam_instance_profile.ec2.name
 }
 
+output "node_instance_id" {
+  description = "PROD node instance ID (D3-04.1)."
+  value       = aws_instance.node.id
+}
+
+output "node_public_ip" {
+  description = "Elastic IP of the PROD node: stays the same across stop/start."
+  value       = aws_eip.node.public_ip
+}
+
+output "node_ami" {
+  description = "Ubuntu image the node was built from (record it in DR-1)."
+  value       = aws_instance.node.ami
+}
+
+output "ssh_command" {
+  description = "Log in from the office network with your own key."
+  value       = "ssh -i ~/.ssh/nexora-sirius-prod ubuntu@${aws_eip.node.public_ip}"
+}
+
+output "app_url" {
+  description = "OpsFlow on PROD once deployed (Day 4); reachable from the office IP only."
+  value       = "http://${aws_eip.node.public_ip}:${var.app_port}"
+}
+
 output "permissions_boundary_arn" {
   description = "Boundary every IAM role and user must carry."
   value       = local.permissions_boundary_arn
