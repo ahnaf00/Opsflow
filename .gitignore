@@ -20,9 +20,12 @@ coverage/
 .terraform/
 *.tfvars
 !*.tfvars.example
+tfplan
+*.tfplan
+.terraform.tfstate.lock.info
 kubeconfig*
 *.kubeconfig
 *.pem
 *.key
 id_rsa*
-.vagrant/*.zip
+.vagrant/
