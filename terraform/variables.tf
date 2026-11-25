@@ -124,3 +124,39 @@ variable "monitoring_ports" {
     error_message = "monitoring_ports must not include 6443, 2379, 2380, 3306, 10250 or 22."
   }
 }
+
+# ---- PROD node (used from D3-04.1) ------------------------------------------------------------
+
+variable "instance_type" {
+  description = "PROD node size. 4 GiB is the practical minimum (Guidelines 4.3); t3a runs the linux/amd64 images."
+  type        = string
+  default     = "t3a.medium"
+
+  validation {
+    condition     = can(regex("^(t3|t3a|t4g)[.](micro|small|medium|large)$", var.instance_type))
+    error_message = "Allowed: t3, t3a or t4g in micro, small, medium or large (Guidelines 4.3)."
+  }
+}
+
+variable "root_volume_size" {
+  description = "Root disk in GiB (gp3). Sized from the DEV measurements in DR-1; at most 50 GiB (Guidelines 4.4)."
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.root_volume_size >= 20 && var.root_volume_size <= 50
+    error_message = "root_volume_size must be between 20 and 50 GiB."
+  }
+}
+
+variable "k3s_version" {
+  description = "Pinned K3s release, the same as DEV (provisioning/k3s.sh, DR-1)."
+  type        = string
+  default     = "v1.31.4+k3s1"
+}
+
+variable "key_pair_owner" {
+  description = "Whose public key in ssh-public-keys/ becomes the EC2 key pair. Every key in that folder can log in."
+  type        = string
+  default     = "ahnaf.anan"
+}

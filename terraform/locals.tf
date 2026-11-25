@@ -20,4 +20,11 @@ locals {
   # Used from D3-03.4 (instance role) and D3-05 (CI user).
   iam_tags                 = { TeamName = var.team_name }
   permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TEAM-BOUNDARY"
+
+  # ECR repositories (handbook Appendix A: opsflow-<team>-<component>). Created in ecr.tf (D3-05.1);
+  # the instance role (iam.tf) may pull from these two only.
+  ecr_repositories = ["opsflow-${var.team_name}-backend", "opsflow-${var.team_name}-frontend"]
+
+  # CloudWatch log groups the instance may write to (Guidelines 5.1: /nexora/<team>/<source>).
+  log_group_prefix = "/nexora/${var.team_name}"
 }

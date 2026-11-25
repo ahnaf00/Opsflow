@@ -1,0 +1,60 @@
+#!/bin/bash
+# D3-04.1 First-boot set-up of the OpsFlow PROD node. Rendered by Terraform (ec2.tf); cloud-init runs it once, as root.
+# Nothing secret is in here: only public SSH keys and version numbers. The node gets AWS access from its IAM role.
+# Log on the node: /var/log/opsflow-user-data.log
+set -euo pipefail
+exec > >(tee -a /var/log/opsflow-user-data.log) 2>&1
+echo "== OpsFlow PROD first boot: $(date -Is)"
+
+# ---- 1. SSH: key login only, one key per engineer (Handbook 5.3, Guidelines 9.1) -----------------------
+install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
+cat > /home/ubuntu/.ssh/authorized_keys <<'KEYS'
+${authorized_keys}
+KEYS
+chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys
+chmod 600 /home/ubuntu/.ssh/authorized_keys
+
+cat > /etc/ssh/sshd_config.d/10-opsflow.conf <<'SSHD'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+SSHD
+systemctl reload ssh
+
+hostnamectl set-hostname ${node_name}
+
+# ---- 2. Packages and AWS CLI v2 (used later to log in to ECR with the instance role) ---------------------
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y curl unzip ca-certificates
+if ! command -v aws >/dev/null 2>&1; then
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -q /tmp/awscliv2.zip -d /tmp
+  /tmp/aws/install
+  rm -rf /tmp/aws /tmp/awscliv2.zip
+fi
+
+# ---- 3. K3s, same pinned version as DEV, started on every boot (Handbook 8.2 D3-04) ----------------------
+if ! command -v k3s >/dev/null 2>&1; then
+  curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${k3s_version}" sh -s - \
+    --node-name "${node_name}" \
+    --write-kubeconfig-mode 600 \
+    --tls-san 127.0.0.1
+fi
+systemctl enable k3s
+
+# kubectl for the ubuntu user; the admin kubeconfig stays on the node (Guidelines 2.4)
+install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.kube
+install -m 600 -o ubuntu -g ubuntu /etc/rancher/k3s/k3s.yaml /home/ubuntu/.kube/config
+grep -q '^KUBECONFIG=' /etc/environment || echo 'KUBECONFIG=/home/ubuntu/.kube/config' >> /etc/environment
+
+# ---- 4. Wait until the node is Ready -----------------------------------------------------------------
+for i in $(seq 1 60); do
+  if k3s kubectl get nodes --no-headers 2>/dev/null | grep -q ' Ready'; then
+    echo "== Node Ready after $((i * 5)) s"
+    break
+  fi
+  sleep 5
+done
+k3s kubectl get nodes -o wide
+echo "== OpsFlow PROD first boot finished: $(date -Is)"
