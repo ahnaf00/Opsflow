@@ -1,14 +1,16 @@
 # syntax=docker/dockerfile:1
 
 # ---- Stage 1: production dependencies only ----
-FROM node:22-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN --mount=type=cache,target=/root/.npm \
     npm install --omit=dev --no-audit --no-fund
 
 # ---- Stage 2: runtime ----
-FROM node:22-alpine
+FROM node:24-alpine
+# Apply Alpine security updates (fixes CVEs in the base image); runs as root, before USER node
+RUN apk upgrade --no-cache
 ARG APP_VERSION=1.0.0
 ENV NODE_ENV=production \
     PORT=8080 \

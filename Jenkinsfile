@@ -1,13 +1,13 @@
-// Team Sirius - OpsFlow pipeline (Day 2: test + build + versioned images)
-// Day 3 adds: Trivy gate, deploy to DEV and verify. Day 4: ECR push and PROD promotion.
+// Team Sirius - OpsFlow pipeline, LOCAL variant (paste into Jenkins: Definition = Pipeline script)
+// Builds the repo shared by Vagrant at /vagrant. For trying things out only:
+// uncommitted changes go into the image, but the tag uses the last commit's SHA.
 pipeline {
   agent any
   options {
     timestamps()
     disableConcurrentBuilds()
-    buildDiscarder(logRotator(numToKeepStr: '200'))
+    buildDiscarder(logRotator(numToKeepStr: '20'))
   }
-  triggers { pollSCM('H/2 * * * *') }   // no webhooks: Jenkins polls main
   parameters {
     string(name: 'GATE_SEVERITY', defaultValue: 'CRITICAL', description: 'Trivy severities that fail the build, e.g. CRITICAL or HIGH,CRITICAL')
   }
@@ -15,18 +15,24 @@ pipeline {
     DOCKER_BUILDKIT = '1'
     BACKEND_IMAGE   = 'opsflow-backend'
     FRONTEND_IMAGE  = 'opsflow-frontend'
-    TRIVY_IMAGE     = 'aquasec/trivy:0.76.2'
+    TRIVY_IMAGE     = 'aquasec/trivy:0.76.2'   // same version as the team Jenkinsfile on main
   }
 
   stages {
     stage('Checkout & version') {
       steps {
-        checkout scm
+        // Copy the host repo (shared at /vagrant) into the workspace, without host node_modules
+        sh '''
+          git config --global --add safe.directory '*'
+          tar -C /vagrant --exclude=node_modules --exclude=.vagrant -cf - . | tar -xf -
+        '''
         script {
-          env.GIT_SHORT   = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+          env.GIT_COMMIT  = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          env.GIT_URL     = 'local:/vagrant'
+          env.GIT_SHORT   = env.GIT_COMMIT.take(7)
           env.APP_VERSION = sh(script: 'jq -r .version backend/package.json', returnStdout: true).trim()
-          env.IMAGE_TAG   = env.GIT_SHORT
-          currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG} (v${env.APP_VERSION})"
+          env.IMAGE_TAG   = "${env.APP_VERSION}-${env.GIT_SHORT}"     // e.g. 1.0.0-a1b2c3d
+          currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG}"
         }
         echo "Commit ${env.GIT_COMMIT} -> image tag ${env.IMAGE_TAG}"
       }
@@ -51,7 +57,6 @@ pipeline {
             --build-arg APP_VERSION="$IMAGE_TAG" \
             --label org.opencontainers.image.revision="$GIT_COMMIT" \
             --label org.opencontainers.image.source="$GIT_URL" \
-            --label org.opencontainers.image.version="$APP_VERSION" \
             -t "$BACKEND_IMAGE:$IMAGE_TAG" backend
         '''
       }
@@ -64,7 +69,6 @@ pipeline {
             --build-arg APP_VERSION="$IMAGE_TAG" \
             --label org.opencontainers.image.revision="$GIT_COMMIT" \
             --label org.opencontainers.image.source="$GIT_URL" \
-            --label org.opencontainers.image.version="$APP_VERSION" \
             -t "$FRONTEND_IMAGE:$IMAGE_TAG" frontend
         '''
       }
@@ -90,24 +94,9 @@ pipeline {
       }
     }
 
-    stage('Record build info') {
-      steps {
-        sh '''
-          : > build-info.txt
-          echo "commit=$GIT_COMMIT version=$APP_VERSION tag=$IMAGE_TAG build=$BUILD_NUMBER" | tee -a build-info.txt
-          for img in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
-            ref="$img:$IMAGE_TAG"
-            digest=$(docker image inspect "$ref" --format '{{.Id}}')
-            echo "$ref digest=$digest" | tee -a build-info.txt
-          done
-        '''
-        archiveArtifacts artifacts: 'build-info.txt', fingerprint: true
-        script { currentBuild.description = "tag ${env.IMAGE_TAG}, version ${env.APP_VERSION}" }
-      }
-    }
-
     stage('Trivy scan & gate') {
       steps {
+        // Full report for every image, then a gate that fails on fixable vulnerabilities at GATE_SEVERITY
         sh '''
           mkdir -p reports "$HOME/.cache/trivy"
           trivy() {
