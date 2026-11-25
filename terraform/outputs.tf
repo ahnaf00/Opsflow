@@ -75,6 +75,21 @@ output "app_url" {
   value       = "http://${aws_eip.node.public_ip}:${var.app_port}"
 }
 
+output "ecr_registry" {
+  description = "ECR registry host for docker login / push / pull (D3-05)."
+  value       = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.region}.amazonaws.com"
+}
+
+output "ecr_repository_urls" {
+  description = "Full image names without tag, per repository."
+  value       = { for name, repo in aws_ecr_repository.app : name => repo.repository_url }
+}
+
+output "ci_user_name" {
+  description = "IAM user Jenkins pushes as. Its access key lives only in the Jenkins credential store."
+  value       = aws_iam_user.ci.name
+}
+
 output "permissions_boundary_arn" {
   description = "Boundary every IAM role and user must carry."
   value       = local.permissions_boundary_arn

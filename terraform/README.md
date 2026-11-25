@@ -12,8 +12,9 @@ Everything for PROD on AWS is created from this folder. The console is for looki
 | `main.tf`, `outputs.tf` | D3-03.1 | Read-only lookups and outputs |
 | `network.tf` | D3-03.2 | VPC, public subnet, internet gateway, routes |
 | `security.tf` | D3-03.3 | Security group (approved sources only) |
-| `iam.tf` | D3-03.4, D3-05 | Instance role and profile, CI user |
+| `iam.tf` | D3-03.4 | Instance role and profile (ECR pull, logs) |
 | `ecr.tf` | D3-05.1 | ECR repositories and lifecycle policy |
+| `ci-user.tf` | D3-05.2 | IAM user `nexora-sirius-ci` for Jenkins (ECR push only) |
 | `ec2.tf` | D3-04.1 | EC2, EBS, Elastic IP, user-data, recovery alarm |
 
 ## One-time set-up per engineer
@@ -38,3 +39,16 @@ terraform apply tfplan
 
 Rules: one engineer applies at a time (agree in the team chat); never change managed resources in the
 console; never commit `*.tfstate`, `terraform.tfvars` or `tfplan`; commit `.terraform.lock.hcl`.
+
+## Jenkins credential for ECR (once, after `ci-user.tf` is applied)
+
+The CI user's access key is created with the CLI so it never enters Terraform state (AWS Usage Guidelines 2.3):
+
+```bash
+aws iam create-access-key --user-name nexora-sirius-ci --profile nexora
+```
+
+Paste `AccessKeyId` and `SecretAccessKey` straight into Jenkins (Manage Jenkins > Credentials, kind
+"AWS Credentials" or two "Secret text" entries, ID `aws-ecr-push`), then close the window. Never save the key in a
+file, Git, Redmine, Teams or a screenshot. Record only the user name `nexora-sirius-ci` and the credential ID.
+To rotate: create a new key, update Jenkins, then `aws iam delete-access-key --user-name nexora-sirius-ci --access-key-id <old id>`.
