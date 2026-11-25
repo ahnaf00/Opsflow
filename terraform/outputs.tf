@@ -40,6 +40,16 @@ output "node_ingress_rules" {
   value       = sort([for k, r in local.node_ingress_rules : "tcp/${r.port} from ${r.cidr} (${r.name})"])
 }
 
+output "ec2_role_arn" {
+  description = "IAM role the PROD node runs with (D3-03.4)."
+  value       = aws_iam_role.ec2.arn
+}
+
+output "ec2_instance_profile_name" {
+  description = "Instance profile attached to the PROD node in ec2.tf (D3-04.1)."
+  value       = aws_iam_instance_profile.ec2.name
+}
+
 output "permissions_boundary_arn" {
   description = "Boundary every IAM role and user must carry."
   value       = local.permissions_boundary_arn
