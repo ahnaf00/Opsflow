@@ -9,8 +9,15 @@ RUN --mount=type=cache,target=/root/.npm \
 
 # ---- Stage 2: runtime ----
 FROM node:24-alpine
-# Apply Alpine security updates (fixes CVEs in the base image); runs as root, before USER node
-RUN apk upgrade --no-cache
+# Apply Alpine security updates (fixes CVEs in the base image), then remove the package managers
+# bundled with node:24-alpine (npm, npx, corepack, yarn). The app runs with plain `node`; dependencies
+# are installed in the deps stage. npm's own bundled modules (undici, brace-expansion) carried HIGH
+# CVEs (trivy-triage T-01..T-06), and removing unused tooling also shrinks the attack surface.
+# Runs as root, before USER node.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ARG APP_VERSION=1.0.0
 ENV NODE_ENV=production \
     PORT=8080 \
