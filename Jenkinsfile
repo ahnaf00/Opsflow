@@ -1,7 +1,7 @@
-// Team Sirius - OpsFlow pipeline, LOCAL variant (paste into Jenkins: Definition = Pipeline script)
-// Same stages as the Jenkinsfile on main, including Push to ECR; builds the repo shared by Vagrant at /vagrant.
-// Commit before running: ECR tags are immutable, and the tag uses the last commit's SHA even if files changed.
-// Never commit this file as Jenkinsfile.
+// Team Sirius - OpsFlow pipeline (job Definition = Pipeline script from SCM, branch */main, Script Path: Jenkinsfile)
+// Handbook 3.4: Checkout > Test > Build > Trivy > Deploy DEV + verify > Push same image to ECR
+//               > manual approval with release tag v1.0.x > Deploy PROD + verify > release record.
+// Not approved (Abort, or no answer in 30 min): the run ends green and the release stays in DEV.
 pipeline {
   agent any
   options {
@@ -9,33 +9,33 @@ pipeline {
     disableConcurrentBuilds()
     buildDiscarder(logRotator(numToKeepStr: '200'))   // run history is evidence (handbook 3.4)
   }
+  triggers { pollSCM('H/2 * * * *') }   // no webhooks: Jenkins polls main every 2 minutes
   parameters {
     string(name: 'GATE_SEVERITY', defaultValue: 'CRITICAL', description: 'Trivy severities that fail the build, e.g. CRITICAL or HIGH,CRITICAL')
   }
   environment {
     DOCKER_BUILDKIT = '1'
+    KUBECONFIG      = '/var/lib/jenkins/.kube/config'   // DEV cluster (provisioning/jenkins.sh)
     BACKEND_IMAGE   = 'opsflow-backend'
     FRONTEND_IMAGE  = 'opsflow-frontend'
     TRIVY_IMAGE     = 'aquasec/trivy:0.76.2'
     AWSCLI_IMAGE    = 'amazon/aws-cli:2.22.0'  // AWS CLI as a container: nothing installed in the VM
     AWS_REGION      = 'us-east-2'              // Team Sirius region (AWS Usage Guidelines 3.1)
-    ECR_PREFIX      = 'opsflow-sirius'         // ECR repos: opsflow-sirius-backend / -frontend (Guidelines 5.1)
+    ECR_PREFIX      = 'opsflow-sirius'         // ECR repos: opsflow-sirius-backend / -frontend
+    PROD_HOST       = '3.18.216.35'            // PROD Elastic IP (terraform output, not secret)
   }
 
   stages {
     stage('Checkout & version') {
       steps {
-        // Copy the host repo (shared at /vagrant) into the workspace, without host node_modules
-        sh '''
-          git config --global --add safe.directory '*'
-          tar -C /vagrant --exclude=node_modules --exclude=.vagrant -cf - . | tar -xf -
-        '''
         script {
-          env.GIT_COMMIT  = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-          env.GIT_URL     = 'local:/vagrant'
+          def scmVars     = checkout scm
+          env.GIT_COMMIT  = scmVars.GIT_COMMIT
+          env.GIT_URL     = scmVars.GIT_URL
           env.GIT_SHORT   = env.GIT_COMMIT.take(7)
           env.APP_VERSION = sh(script: 'jq -r .version backend/package.json', returnStdout: true).trim()
           env.IMAGE_TAG   = "${env.APP_VERSION}-${env.GIT_SHORT}"     // version + short commit SHA, e.g. 1.0.0-26f6edc
+          env.PROMOTE     = 'false'
           currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG}"
         }
         echo "Commit ${env.GIT_COMMIT} -> image tag ${env.IMAGE_TAG}"
@@ -159,6 +159,48 @@ pipeline {
       }
     }
 
+    stage('Deploy DEV') {
+      steps {
+        // The exact image just built and scanned: imported into K3s and applied with this tag
+        sh '''
+          if ! bash scripts/dev/deploy.sh "$IMAGE_TAG" > dev-deploy.txt 2>&1; then
+            cat dev-deploy.txt; echo "DEV deploy failed"; exit 1
+          fi
+          cat dev-deploy.txt
+        '''
+        archiveArtifacts artifacts: 'dev-deploy.txt', fingerprint: true
+      }
+    }
+
+    stage('Verify DEV') {
+      steps {
+        sh '''
+          ns=opsflow-dev
+          kubectl -n $ns rollout status deployment/opsflow-backend --timeout=120s
+          kubectl -n $ns rollout status deployment/opsflow-frontend --timeout=120s
+          for d in opsflow-backend opsflow-frontend; do
+            img=$(kubectl -n $ns get deployment $d -o jsonpath='{.spec.template.spec.containers[0].image}')
+            [ "$img" = "$d:$IMAGE_TAG" ] || { echo "DEV $d runs $img, expected $d:$IMAGE_TAG"; exit 1; }
+          done
+          ok=0
+          for i in $(seq 1 24); do
+            if curl -fsS http://127.0.0.1:30080/health/ready; then ok=1; break; fi
+            sleep 5
+          done
+          echo
+          [ "$ok" = 1 ] || { echo "DEV not ready"; exit 1; }
+          curl -fsS http://127.0.0.1:30080/api/version | tee dev-version.txt; echo
+          grep -q "$IMAGE_TAG" dev-version.txt || { echo "DEV does not report version $IMAGE_TAG"; exit 1; }
+          curl -fsS http://127.0.0.1:30080/api/products > /dev/null && echo "DEV smoke test: products API OK"
+          # Image IDs DEV is running: evidence for the DEV vs PROD digest comparison
+          kubectl -n $ns get pods \
+            -o custom-columns='POD:.metadata.name,IMAGE:.spec.containers[0].image,IMAGE_ID:.status.containerStatuses[0].imageID' \
+            | grep -E 'POD|opsflow-(backend|frontend)' | tee dev-images.txt
+        '''
+        archiveArtifacts artifacts: 'dev-version.txt, dev-images.txt', fingerprint: true
+      }
+    }
+
     stage('Push to ECR') {
       steps {
         // Pushes as IAM user nexora-sirius-ci; its key lives only in the Jenkins credential store (ID aws-ecr-push)
@@ -190,7 +232,10 @@ pipeline {
               fi
               digest=$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$IMAGE_TAG" \
                         --query 'imageDetails[0].imageDigest' --output text)
-              echo "$repo:$IMAGE_TAG digest=$digest" | tee -a ecr-push.txt
+              # config digest = the Docker image ID that DEV runs: proves DEV and ECR hold the same image
+              config=$(aws ecr batch-get-image --repository-name "$repo" --image-ids imageTag="$IMAGE_TAG" \
+                        --query 'images[0].imageManifest' --output text | jq -r '.config.digest // "none"')
+              echo "$repo:$IMAGE_TAG digest=$digest config=$config" | tee -a ecr-push.txt
             done
             docker logout "$registry"
           '''
@@ -198,10 +243,166 @@ pipeline {
         archiveArtifacts artifacts: 'ecr-push.txt', fingerprint: true
       }
     }
+
+    stage('Approve PROD') {
+      steps {
+        script {
+          // Manual approval (handbook 3.4). Abort, or no answer in 30 min: stays in DEV, the run is still green.
+          try {
+            timeout(time: 30, unit: 'MINUTES') {
+              def answer = input(
+                message: "Promote ${env.IMAGE_TAG} to PROD? Push the Git release tag on commit ${env.GIT_SHORT} first.",
+                ok: 'Promote to PROD',
+                submitterParameter: 'APPROVER',
+                parameters: [string(name: 'RELEASE_TAG', defaultValue: 'v1.0.0', description: 'Git release tag v1.0.x on this commit')])
+              env.RELEASE_TAG = answer.RELEASE_TAG.trim()
+              env.APPROVER    = answer.APPROVER
+              env.PROMOTE     = 'true'
+            }
+          } catch (err) {
+            env.PROMOTE = 'false'
+            echo "Not approved: ${env.IMAGE_TAG} stays in DEV (it is in ECR and a later run can promote a newer commit)."
+            currentBuild.description = "${env.IMAGE_TAG}: DEV only, not promoted"
+          }
+        }
+      }
+    }
+
+    stage('Check release tag') {
+      when { expression { env.PROMOTE == 'true' } }
+      steps {
+        // The release tag must exist in GitHub and point at the commit this run built and validated in DEV
+        withCredentials([sshUserPrivateKey(credentialsId: 'github-deploy-key', keyFileVariable: 'GH_KEY')]) {
+          sh '''
+            set +x
+            echo "$RELEASE_TAG" | grep -Eq '^v1[.]0[.][0-9]+$' || { echo "Release tag must look like v1.0.x"; exit 1; }
+            mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+            export GIT_SSH_COMMAND="ssh -i '$GH_KEY' -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$HOME/.ssh/known_hosts_github"
+            refs=$(git ls-remote "$GIT_URL" "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")
+            tagged=$(echo "$refs" | grep -F '^{}' | cut -f1)                 # annotated tag: the commit it points to
+            [ -n "$tagged" ] || tagged=$(echo "$refs" | head -n1 | cut -f1)  # lightweight tag
+            [ -n "$tagged" ] || { echo "Tag $RELEASE_TAG not found in GitHub. Push it on $GIT_SHORT and run again."; exit 1; }
+            [ "$tagged" = "$GIT_COMMIT" ] || { echo "Tag $RELEASE_TAG is on $tagged, not on this build's commit $GIT_COMMIT"; exit 1; }
+            echo "Release tag $RELEASE_TAG -> $GIT_COMMIT, approved by $APPROVER"
+          '''
+        }
+      }
+    }
+
+    stage('Tag release in ECR') {
+      when { expression { env.PROMOTE == 'true' } }
+      steps {
+        // Adds v1.0.x to the SAME image manifest in ECR: same digest, nothing rebuilt or pushed again
+        withCredentials([usernamePassword(credentialsId: 'aws-ecr-push',
+                         usernameVariable: 'AWS_ACCESS_KEY_ID',
+                         passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+          sh '''
+            set +x
+            aws() {
+              docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY \
+                -e AWS_DEFAULT_REGION="$AWS_REGION" "$AWSCLI_IMAGE" "$@"
+            }
+            for comp in backend frontend; do
+              repo="$ECR_PREFIX-$comp"
+              if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$RELEASE_TAG" >/dev/null 2>&1; then
+                echo "$repo:$RELEASE_TAG already exists, left as is"; continue
+              fi
+              manifest=$(aws ecr batch-get-image --repository-name "$repo" --image-ids imageTag="$IMAGE_TAG" \
+                          --query 'images[0].imageManifest' --output text)
+              mtype=$(aws ecr batch-get-image --repository-name "$repo" --image-ids imageTag="$IMAGE_TAG" \
+                          --query 'images[0].imageManifestMediaType' --output text)
+              aws ecr put-image --repository-name "$repo" --image-tag "$RELEASE_TAG" \
+                --image-manifest "$manifest" --image-manifest-media-type "$mtype" >/dev/null
+              echo "$repo: $RELEASE_TAG added to the $IMAGE_TAG image"
+            done
+          '''
+        }
+      }
+    }
+
+    stage('Deploy PROD') {
+      when { expression { env.PROMOTE == 'true' } }
+      steps {
+        // DR-3: Jenkins reaches PROD only by SSH (port 22, office /32 only) with its own key, credential ID prod-ssh.
+        // kubectl runs on the node itself, so the Kubernetes API (6443) is never opened.
+        withCredentials([sshUserPrivateKey(credentialsId: 'prod-ssh',
+                         keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+          sh '''
+            set +x
+            mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+            ssh_prod() {
+              ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
+                  -o UserKnownHostsFile="$HOME/.ssh/known_hosts_prod" "$SSH_USER@$PROD_HOST" "$@"
+            }
+            # Send only what the node needs: PROD manifests, scripts and the schema/seed SQL
+            tar czf - k8s/prod scripts/prod scripts/dev/create-secrets.sh scripts/dev/create-initdb-configmap.sh \
+                      scripts/dev/persistence-test.sh database \
+              | ssh_prod 'rm -rf ~/opsflow && mkdir -p ~/opsflow && tar xzf - -C ~/opsflow'
+            # Deploy the exact tag that passed DEV and is in ECR (MySQL is managed by hand and not touched)
+            if ! ssh_prod "cd ~/opsflow && bash scripts/prod/deploy.sh '$IMAGE_TAG'" > prod-deploy.txt 2>&1; then
+              cat prod-deploy.txt; echo "PROD deploy failed"; exit 1
+            fi
+            cat prod-deploy.txt
+          '''
+        }
+        archiveArtifacts artifacts: 'prod-deploy.txt', fingerprint: true
+      }
+    }
+
+    stage('Verify PROD') {
+      when { expression { env.PROMOTE == 'true' } }
+      steps {
+        // Jenkins is on the office network, which the security group allows on 30080
+        sh '''
+          ok=0
+          for i in $(seq 1 24); do
+            if curl -fsS "http://$PROD_HOST:30080/health/ready"; then ok=1; break; fi
+            sleep 5
+          done
+          echo
+          [ "$ok" = 1 ] || { echo "PROD not ready"; exit 1; }
+          curl -fsS "http://$PROD_HOST:30080/api/version" | tee prod-version.txt; echo
+          grep -q "$IMAGE_TAG" prod-version.txt || { echo "PROD does not report version $IMAGE_TAG"; exit 1; }
+          curl -fsS "http://$PROD_HOST:30080/api/products" > /dev/null && echo "PROD smoke test: products API OK"
+
+          # Release record: tag, commit, approver, run, and the built / ECR / DEV / PROD digests side by side
+          {
+            echo "release=$RELEASE_TAG image_tag=$IMAGE_TAG commit=$GIT_COMMIT approver=$APPROVER build=$BUILD_NUMBER url=$BUILD_URL"
+            echo "--- built (local image IDs, the images DEV runs)"; grep 'digest=' build-info.txt
+            echo "--- ECR";       cat ecr-push.txt
+            echo "--- DEV pods";  cat dev-images.txt
+            echo "--- PROD pods"; grep -E 'opsflow-sirius-(backend|frontend)@sha256' prod-deploy.txt || true
+            echo "--- checks"
+          } > release-record.txt
+          for comp in backend frontend; do
+            line=$(grep "opsflow-sirius-$comp:$IMAGE_TAG " ecr-push.txt)
+            ecr=$(echo "$line" | sed -n 's/.* digest=\\([^ ]*\\).*/\\1/p')
+            cfg=$(echo "$line" | sed -n 's/.* config=\\([^ ]*\\).*/\\1/p')
+            built=$(grep "opsflow-$comp:$IMAGE_TAG " build-info.txt | sed 's/.*digest=//')
+            # PROD pulled from ECR: its image ID must contain the ECR digest
+            if grep -q "opsflow-sirius-$comp@$ecr" prod-deploy.txt; then
+              echo "PROD MATCH $comp: PROD runs ECR digest $ecr"
+            else
+              echo "PROD MISMATCH $comp: ECR digest $ecr not found in PROD image IDs"
+            fi
+            # DEV ran the local build: same image as ECR (Docker image ID = ECR config digest, or = manifest digest)
+            if [ "$built" = "$cfg" ] || [ "$built" = "$ecr" ]; then
+              echo "DEV MATCH $comp: image $built in DEV = ECR $ecr"
+            else
+              echo "DEV CHECK $comp: built $built, ECR config $cfg, ECR digest $ecr (compare by hand)"
+            fi
+          done >> release-record.txt
+          cat release-record.txt
+          if grep -q 'PROD MISMATCH' release-record.txt; then exit 1; fi
+        '''
+        archiveArtifacts artifacts: 'prod-version.txt, release-record.txt', fingerprint: true
+        script { currentBuild.description = "${env.RELEASE_TAG} = ${env.IMAGE_TAG} live in PROD (approved by ${env.APPROVER})" }
+      }
+    }
   }
 
   post {
-    success { echo "Built, scanned and pushed ${env.ECR_PREFIX}-backend:${env.IMAGE_TAG} and ${env.ECR_PREFIX}-frontend:${env.IMAGE_TAG}" }
+    success { echo "Done: ${env.IMAGE_TAG} " + (env.PROMOTE == 'true' ? "released to PROD as ${env.RELEASE_TAG}" : "in DEV and ECR, not promoted to PROD") }
     always  {
       sh 'docker image prune -f || true'   // remove dangling layers only; tagged images stay
       cleanWs()
