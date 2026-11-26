@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 PROM=http://127.0.0.1:30090
 APP=http://127.0.0.1:30080
 GRAFANA=http://127.0.0.1:30300
-EXPECTED_JOBS="prometheus opsflow-backend kubernetes-apiservers kubernetes-nodes kubernetes-cadvisor kube-state-metrics node-exporter"
+EXPECTED_JOBS="prometheus opsflow-backend kubernetes-apiservers kubernetes-nodes kubernetes-cadvisor kube-state-metrics node-exporter prod-node prod-backend"
 FULL=false; [ "${1:-}" = "--full" ] && FULL=true
 
 passed=0; failed=0
@@ -49,6 +49,8 @@ check "MySQL StatefulSet ready" "[ \"\$(val 'kube_statefulset_status_replicas_re
 check "pods exported with label_team/label_env" \
   "[ \"\$(count 'kube_pod_labels{namespace=\"opsflow-dev\",label_team=\"sirius\",label_env=\"dev\"}')\" -ge 3 ]"
 check "node metrics present (node-exporter)" "[ \"\$(count 'node_memory_MemAvailable_bytes{env=\"dev\"}')\" -ge 1 ]"
+check "PROD node metrics present (prod-node)" "[ \"\$(count 'node_memory_MemAvailable_bytes{env=\"prod\"}')\" -ge 1 ]"
+check "PROD app metrics present (prod-backend)" "[ \"\$(count 'up{job=\"prod-backend\",env=\"prod\"} == 1')\" -ge 1 ]"
 
 step "5. Grafana up and connected to Prometheus"
 check "Grafana healthy" "curl -fsS $GRAFANA/api/health | jq -e '.database==\"ok\"' >/dev/null"
