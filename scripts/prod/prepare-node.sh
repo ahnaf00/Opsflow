@@ -2,6 +2,7 @@
 # D4-01.4 One-time preparation of the PROD node. Run ON THE NODE: sudo bash scripts/prod/prepare-node.sh
 #  - jq (used by scripts/dev/persistence-test.sh)
 #  - a systemd timer that refreshes the ECR pull secret 2 minutes after boot and every 6 hours
+#  - the CloudWatch agent shipping the backend log to /nexora/sirius/backend (D4-03.1, cloudwatch-agent.sh)
 # Safe to re-run. After a rebuild of the node (Day 5), run it again (runbook).
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -39,3 +40,6 @@ systemctl enable --now opsflow-ecr-pull-secret.timer
 systemctl start opsflow-ecr-pull-secret.service
 systemctl --no-pager status opsflow-ecr-pull-secret.service | tail -3
 systemctl list-timers opsflow-ecr-pull-secret.timer --no-pager
+
+# D4-03.1 CloudWatch agent (backend log, instance role, no keys)
+bash "$(dirname "$SRC")/cloudwatch-agent.sh"

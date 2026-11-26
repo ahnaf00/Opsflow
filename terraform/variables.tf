@@ -160,3 +160,22 @@ variable "key_pair_owner" {
   type        = string
   default     = "ahnaf.anan"
 }
+
+# ---- CloudWatch (used from D4-03) -------------------------------------------------------------
+
+variable "log_retention_days" {
+  description = "Days CloudWatch keeps the backend log. Guidelines 8.1: 1-3 days."
+  type        = number
+  default     = 3
+
+  validation {
+    condition     = contains([1, 3], var.log_retention_days)
+    error_message = "log_retention_days must be 1 or 3 (AWS Usage Guidelines 8.1; 2 is not a CloudWatch value)."
+  }
+}
+
+variable "alert_email" {
+  description = "Optional e-mail for alarm notifications (SNS nexora-sirius-alerts). Empty = no topic. Set it in the git-ignored terraform.tfvars."
+  type        = string
+  default     = ""
+}
