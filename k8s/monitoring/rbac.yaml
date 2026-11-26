@@ -1,0 +1,71 @@
+# D4-04.1 Read-only access for Prometheus (service discovery, kubelet/cAdvisor via the API proxy)
+# and kube-state-metrics (list/watch objects). Nothing here can change the cluster.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: monitoring
+  labels: { app: prometheus, team: sirius, env: dev }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sirius-prometheus
+  labels: { app: prometheus, team: sirius, env: dev }
+rules:
+  - apiGroups: [""]
+    resources: [nodes, nodes/metrics, nodes/proxy, services, endpoints, pods]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - nonResourceURLs: [/metrics]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sirius-prometheus
+  labels: { app: prometheus, team: sirius, env: dev }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: sirius-prometheus }
+subjects:
+  - { kind: ServiceAccount, name: prometheus, namespace: monitoring }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kube-state-metrics
+  namespace: monitoring
+  labels: { app: kube-state-metrics, team: sirius, env: dev }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sirius-kube-state-metrics
+  labels: { app: kube-state-metrics, team: sirius, env: dev }
+rules:
+  - apiGroups: [""]
+    resources: [nodes, pods, services, endpoints, namespaces, persistentvolumeclaims,
+                persistentvolumes, resourcequotas, limitranges, replicationcontrollers]
+    verbs: [list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets, replicasets]
+    verbs: [list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sirius-kube-state-metrics
+  labels: { app: kube-state-metrics, team: sirius, env: dev }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: sirius-kube-state-metrics }
+subjects:
+  - { kind: ServiceAccount, name: kube-state-metrics, namespace: monitoring }

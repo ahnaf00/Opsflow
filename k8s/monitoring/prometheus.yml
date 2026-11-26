@@ -1,0 +1,125 @@
+# D4-04 Prometheus scrape configuration (ConfigMap prometheus-config, see kustomization.yaml).
+# Every series carries team=sirius and env=dev|prod so DEV and PROD can be compared (D5-01).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  # ---- DEV: the monitoring platform itself -------------------------------------------------
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels: { team: sirius, env: dev }
+
+  # ---- DEV: application (D4-04.2) ----------------------------------------------------------
+  # Each backend pod behind Service opsflow-backend is its own target (not the NodePort, which
+  # would hit a random replica). team/env come from the pod labels in k8s/dev/backend.yaml.
+  - job_name: opsflow-backend
+    metrics_path: /metrics
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names: ["opsflow-dev"]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: opsflow-backend;http
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_label_team]
+        target_label: team
+      - source_labels: [__meta_kubernetes_pod_label_env]
+        target_label: env
+
+  # ---- DEV: cluster and workloads (D4-04.2) ------------------------------------------------
+  - job_name: kubernetes-apiservers
+    scheme: https
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names: ["default"]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: kubernetes;https
+      - { target_label: team, replacement: sirius }
+      - { target_label: env, replacement: dev }
+
+  - job_name: kubernetes-nodes
+    scheme: https
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: node
+      - target_label: __address__
+        replacement: kubernetes.default.svc:443
+      - source_labels: [__meta_kubernetes_node_name]
+        regex: (.+)
+        target_label: __metrics_path__
+        replacement: /api/v1/nodes/$1/proxy/metrics
+      - { target_label: team, replacement: sirius }
+      - { target_label: env, replacement: dev }
+
+  - job_name: kubernetes-cadvisor
+    scheme: https
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: node
+      - target_label: __address__
+        replacement: kubernetes.default.svc:443
+      - source_labels: [__meta_kubernetes_node_name]
+        regex: (.+)
+        target_label: __metrics_path__
+        replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
+      - { target_label: team, replacement: sirius }
+      - { target_label: env, replacement: dev }
+
+  - job_name: kube-state-metrics
+    honor_labels: true
+    static_configs:
+      - targets: ["kube-state-metrics.monitoring.svc:8080"]
+        labels: { team: sirius, env: dev }
+
+  - job_name: node-exporter
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names: ["monitoring"]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_name]
+        action: keep
+        regex: node-exporter
+      - source_labels: [__meta_kubernetes_pod_node_name]
+        target_label: node
+      - { target_label: team, replacement: sirius }
+      - { target_label: env, replacement: dev }
+
+  # ---- PROD via the office /32 SG rule (D4-04.3, DR-4) -------------------------------------
+  # Enable once D4-01 is done and node-exporter listens on 9100 on the PROD node.
+  # <node_public_ip> = terraform -chdir=terraform output -raw node_public_ip
+  # - job_name: prod-node
+  #   static_configs:
+  #     - targets: ["<node_public_ip>:9100"]
+  #       labels: { team: sirius, env: prod, node: opsflow-prod }
+  # - job_name: prod-backend
+  #   metrics_path: /metrics            # nginx in the frontend proxies /metrics to the backend
+  #   static_configs:
+  #     - targets: ["<node_public_ip>:30080"]
+  #       labels: { team: sirius, env: prod }
