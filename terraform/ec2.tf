@@ -100,19 +100,4 @@ resource "aws_eip" "node" {
   depends_on = [aws_internet_gateway.main]
 }
 
-# EC2 automatic recovery: if AWS's hardware check fails, move the node to healthy hardware (Guidelines 4.3, Handbook 3.6).
-resource "aws_cloudwatch_metric_alarm" "node_recover" {
-  alarm_name          = "${local.team_prefix}-ec2-recover"
-  alarm_description   = "Recover the OpsFlow PROD node when the EC2 system status check fails"
-  namespace           = "AWS/EC2"
-  metric_name         = "StatusCheckFailed_System"
-  statistic           = "Maximum"
-  period              = 60
-  evaluation_periods  = 2
-  comparison_operator = "GreaterThanThreshold"
-  threshold           = 0
-  dimensions          = { InstanceId = aws_instance.node.id }
-  alarm_actions       = ["arn:aws:automate:${var.region}:ec2:recover"]
-
-  tags = { Name = "${local.team_prefix}-ec2-recover" }
-}
+# The EC2 automatic-recovery alarm moved to cloudwatch.tf (D4-03), with the other CloudWatch resources.

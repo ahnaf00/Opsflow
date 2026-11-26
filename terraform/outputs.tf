@@ -94,3 +94,13 @@ output "permissions_boundary_arn" {
   description = "Boundary every IAM role and user must carry."
   value       = local.permissions_boundary_arn
 }
+
+output "backend_log_group" {
+  description = "CloudWatch log group the agent on the node ships the backend log to (D4-03.1)."
+  value       = aws_cloudwatch_log_group.backend.name
+}
+
+output "alarm_names" {
+  description = "CloudWatch alarms on the PROD node (D4-03.2)."
+  value       = [aws_cloudwatch_metric_alarm.node_recover.alarm_name, aws_cloudwatch_metric_alarm.node_reboot.alarm_name]
+}

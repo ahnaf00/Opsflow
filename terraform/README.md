@@ -15,7 +15,8 @@ Everything for PROD on AWS is created from this folder. The console is for looki
 | `iam.tf` | D3-03.4 | Instance role and profile (ECR pull, logs) |
 | `ecr.tf` | D3-05.1 | ECR repositories and lifecycle policy |
 | `ci-user.tf` | D3-05.2 | IAM user `nexora-sirius-ci` for Jenkins (ECR push only) |
-| `ec2.tf` | D3-04.1 | EC2, EBS, Elastic IP, user-data, recovery alarm |
+| `ec2.tf` | D3-04.1 | EC2, EBS, Elastic IP, user-data |
+| `cloudwatch.tf` | D4-03 | Log group `/nexora/sirius/backend` (3 days), recover and reboot alarms, optional SNS `nexora-sirius-alerts` |
 
 ## One-time set-up per engineer
 
