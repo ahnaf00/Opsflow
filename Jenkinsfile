@@ -1,6 +1,7 @@
-// Team Sirius - OpsFlow pipeline (runs from GitHub: job Definition = Pipeline script from SCM)
-// Day 3: test, versioned images, Trivy gate, push to ECR.
-// Next (#657288, #657289): Deploy DEV + Verify DEV go BEFORE Push to ECR (handbook 3.4).
+// Team Sirius - OpsFlow pipeline, LOCAL variant (paste into Jenkins: Definition = Pipeline script)
+// Same stages as the Jenkinsfile on main, including Push to ECR; builds the repo shared by Vagrant at /vagrant.
+// Commit before running: ECR tags are immutable, and the tag uses the last commit's SHA even if files changed.
+// Never commit this file as Jenkinsfile.
 pipeline {
   agent any
   options {
@@ -8,7 +9,6 @@ pipeline {
     disableConcurrentBuilds()
     buildDiscarder(logRotator(numToKeepStr: '200'))   // run history is evidence (handbook 3.4)
   }
-  triggers { pollSCM('H/2 * * * *') }   // no webhooks: Jenkins polls main
   parameters {
     string(name: 'GATE_SEVERITY', defaultValue: 'CRITICAL', description: 'Trivy severities that fail the build, e.g. CRITICAL or HIGH,CRITICAL')
   }
@@ -25,12 +25,18 @@ pipeline {
   stages {
     stage('Checkout & version') {
       steps {
-        checkout scm
+        // Copy the host repo (shared at /vagrant) into the workspace, without host node_modules
+        sh '''
+          git config --global --add safe.directory '*'
+          tar -C /vagrant --exclude=node_modules --exclude=.vagrant -cf - . | tar -xf -
+        '''
         script {
-          env.GIT_SHORT   = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+          env.GIT_COMMIT  = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          env.GIT_URL     = 'local:/vagrant'
+          env.GIT_SHORT   = env.GIT_COMMIT.take(7)
           env.APP_VERSION = sh(script: 'jq -r .version backend/package.json', returnStdout: true).trim()
-          env.IMAGE_TAG   = env.GIT_SHORT                       // short commit ID (DR-2, immutable in ECR)
-          currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG} (v${env.APP_VERSION})"
+          env.IMAGE_TAG   = "${env.APP_VERSION}-${env.GIT_SHORT}"     // version + short commit SHA, e.g. 1.0.0-26f6edc
+          currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG}"
         }
         echo "Commit ${env.GIT_COMMIT} -> image tag ${env.IMAGE_TAG}"
       }
@@ -125,11 +131,17 @@ pipeline {
           }
           severity="${GATE_SEVERITY:-CRITICAL}"
           rc=0
+          : > reports/severity-summary.txt
           for img in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
             ref="$img:$IMAGE_TAG"
             trivy image --cache-dir /cache --scanners vuln \
               --format json --output "reports/trivy-$img.json" "$ref"
-            trivy convert --format table --output "reports/trivy-$img.txt" "reports/trivy-$img.json"
+            # Count per severity from the JSON, so a clean image still shows CRITICAL=0 HIGH=0 ...
+            jq -r --arg ref "$ref" '[.Results[]?.Vulnerabilities[]?.Severity] as $s
+              | "\\($ref): CRITICAL=\\([$s[]|select(.=="CRITICAL")]|length) HIGH=\\([$s[]|select(.=="HIGH")]|length) MEDIUM=\\([$s[]|select(.=="MEDIUM")]|length) LOW=\\([$s[]|select(.=="LOW")]|length) UNKNOWN=\\([$s[]|select(.=="UNKNOWN")]|length)"' \
+              "reports/trivy-$img.json" | tee -a reports/severity-summary.txt
+            trivy image --cache-dir /cache --scanners vuln --skip-db-update \
+              --format table --output "reports/trivy-$img.txt" "$ref"
             if ! trivy image --cache-dir /cache --scanners vuln --skip-db-update \
                 --ignore-unfixed --ignorefile .trivyignore \
                 --severity "$severity" --exit-code 1 \

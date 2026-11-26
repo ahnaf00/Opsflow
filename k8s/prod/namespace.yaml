@@ -1,0 +1,6 @@
+# D4-01.1 PROD namespace on the EC2 node (K3s). Same team label as DEV, env=prod.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opsflow-prod
+  labels: { team: sirius, env: prod }

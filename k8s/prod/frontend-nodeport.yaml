@@ -1,0 +1,14 @@
+# D4-01.3 PROD entry point: http://<Elastic IP>:30080. The security group allows 30080
+# from the office /32 only (terraform/security.tf), so OpsFlow is reachable only from
+# approved ranges. Backend and MySQL stay inside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: opsflow-frontend-nodeport
+  namespace: opsflow-prod
+  labels: { app: opsflow-frontend, team: sirius, env: prod }
+spec:
+  type: NodePort
+  selector: { app: opsflow-frontend }
+  ports:
+    - { name: http, port: 80, targetPort: 8080, nodePort: 30080 }

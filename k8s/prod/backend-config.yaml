@@ -1,0 +1,19 @@
+# D4-01.1 Backend settings for PROD (non-secret values only). Nothing copied from DEV:
+# DB_USER / DB_PASSWORD come from the PROD Secret "mysql-credentials", created on the
+# node by scripts/prod/deploy.sh with new random values.
+# PUBLIC_IP is replaced at deploy time with the node's Elastic IP (read from the
+# instance metadata), so the browser origin http://<EIP>:30080 is allowed.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opsflow-backend-config
+  namespace: opsflow-prod
+  labels: { app: opsflow-backend, team: sirius, env: prod }
+data:
+  NODE_ENV: production
+  PORT: "8080"
+  APP_ENV: PROD
+  DB_HOST: mysql            # headless Service from k8s/prod/mysql.yaml
+  DB_PORT: "3306"
+  DB_NAME: opsflow
+  CORS_ORIGINS: http://PUBLIC_IP:30080
