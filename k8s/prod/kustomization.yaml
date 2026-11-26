@@ -9,3 +9,4 @@ resources:
   - backend.yaml
   - frontend.yaml
   - frontend-nodeport.yaml
+  - node-exporter.yaml

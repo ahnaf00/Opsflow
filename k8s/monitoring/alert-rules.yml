@@ -1,0 +1,28 @@
+groups:
+  - name: opsflow-dev
+    rules:
+      - alert: OpsflowBackendDown
+        expr: sum(up{job="opsflow-backend"}) == 0 or absent(up{job="opsflow-backend"})
+        for: 1m
+        labels: { severity: critical, team: sirius, env: dev }
+        annotations:
+          summary: OpsFlow backend is down
+          description: No opsflow-backend pod in opsflow-dev has answered /metrics for 1 minute.
+
+  - name: opsflow-prod
+    rules:
+      - alert: ProdBackendDown
+        expr: up{job="prod-backend"} == 0
+        for: 2m
+        labels: { severity: critical, team: sirius, env: prod }
+        annotations:
+          summary: PROD OpsFlow backend is down
+          description: Prometheus could not reach the PROD backend /metrics on 3.18.216.35:30080 for 2 minutes.
+
+      - alert: ProdNodeDown
+        expr: up{job="prod-node"} == 0
+        for: 2m
+        labels: { severity: critical, team: sirius, env: prod }
+        annotations:
+          summary: PROD node is unreachable
+          description: node-exporter on 3.18.216.35:9100 has not answered for 2 minutes (node down, security group, or not on the office network).

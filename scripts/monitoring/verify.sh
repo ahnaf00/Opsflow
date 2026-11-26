@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
-# D4-04.2 / D4-04.4 Verify the team monitoring platform in the DEV VM.
-# Run inside the VM:
-#   cd /vagrant && bash scripts/monitoring/verify.sh          # quick checks, changes nothing
-#   cd /vagrant && bash scripts/monitoring/verify.sh --full   # + failure detection and restart tests
-# Exit code 0 = all checks passed. Nothing secret is printed.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 
 PROM=http://127.0.0.1:30090
 APP=http://127.0.0.1:30080
 GRAFANA=http://127.0.0.1:30300
-EXPECTED_JOBS="prometheus opsflow-backend kubernetes-apiservers kubernetes-nodes kubernetes-cadvisor kube-state-metrics node-exporter"
+EXPECTED_JOBS="prometheus opsflow-backend kubernetes-apiservers kubernetes-nodes kubernetes-cadvisor kube-state-metrics node-exporter prod-node prod-backend"
 FULL=false; [ "${1:-}" = "--full" ] && FULL=true
 
 passed=0; failed=0
@@ -25,7 +20,6 @@ count() { q "$1" | jq -r '.data.result | length'; }
 wait_scrape() { echo "  ... waiting ${1:-35}s for the next scrape"; sleep "${1:-35}"; }
 prom_ready()  { for _ in $(seq 1 60); do curl -fsS "$PROM/-/ready" >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
 
-# ---------------------------------------------------------------------------------------------
 step "1. Pods running"
 check "monitoring pods Ready"  "kubectl -n monitoring  wait --for=condition=Ready pod --all --timeout=60s >/dev/null"
 check "opsflow-dev pods Ready" "kubectl -n opsflow-dev wait --for=condition=Ready pod --all --timeout=60s >/dev/null"
@@ -55,6 +49,8 @@ check "MySQL StatefulSet ready" "[ \"\$(val 'kube_statefulset_status_replicas_re
 check "pods exported with label_team/label_env" \
   "[ \"\$(count 'kube_pod_labels{namespace=\"opsflow-dev\",label_team=\"sirius\",label_env=\"dev\"}')\" -ge 3 ]"
 check "node metrics present (node-exporter)" "[ \"\$(count 'node_memory_MemAvailable_bytes{env=\"dev\"}')\" -ge 1 ]"
+check "PROD node metrics present (prod-node)" "[ \"\$(count 'node_memory_MemAvailable_bytes{env=\"prod\"}')\" -ge 1 ]"
+check "PROD app metrics present (prod-backend)" "[ \"\$(count 'up{job=\"prod-backend\",env=\"prod\"} == 1')\" -ge 1 ]"
 
 step "5. Grafana up and connected to Prometheus"
 check "Grafana healthy" "curl -fsS $GRAFANA/api/health | jq -e '.database==\"ok\"' >/dev/null"
@@ -66,10 +62,9 @@ unset gpw
 step "6. Repo matches the cluster (deploy.sh is safe to re-run)"
 check "kubectl diff -k k8s/monitoring shows no change" "kubectl diff -k k8s/monitoring >/dev/null"
 
-# ---------------------------------------------------------------------------------------------
 if $FULL; then
   step "7. Prometheus sees the backend go away and come back"
-  trap 'kubectl -n opsflow-dev scale deploy/opsflow-backend --replicas=1 >/dev/null' EXIT   # always restore
+  trap 'kubectl -n opsflow-dev scale deploy/opsflow-backend --replicas=1 >/dev/null' EXIT
   replicas="$(kubectl -n opsflow-dev get deploy opsflow-backend -o jsonpath='{.spec.replicas}')"
   kubectl -n opsflow-dev scale deploy/opsflow-backend --replicas=0 >/dev/null
   kubectl -n opsflow-dev wait --for=delete pod -l app=opsflow-backend --timeout=120s >/dev/null 2>&1
@@ -83,7 +78,7 @@ if $FULL; then
   check "backend target up again" "[ \"\$(count 'up{job=\"opsflow-backend\"} == 1')\" -ge 1 ]"
 
   step "8. Prometheus keeps its data across a pod restart (PVC)"
-  t0="$(date +%s)"   # same fixed window before and after, so the result must be identical
+  t0="$(date +%s)"
   samples_before="$(val 'count_over_time(up{job="prometheus"}[1h])' "$t0")"
   kubectl -n monitoring rollout restart deploy/prometheus >/dev/null
   kubectl -n monitoring rollout status deploy/prometheus --timeout=180s >/dev/null
@@ -93,7 +88,6 @@ if $FULL; then
   check "history from before the restart still there" "[ $samples_before -gt 2 ] && [ $samples_after -eq $samples_before ]"
 fi
 
-# ---------------------------------------------------------------------------------------------
 echo
 echo "== Result: $passed passed, $failed failed  ($(date -u +%Y-%m-%dT%H:%M:%SZ), full=$FULL)"
 [ "$failed" -eq 0 ]
