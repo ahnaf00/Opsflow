@@ -7,3 +7,4 @@ k8s/dev/backend.yaml eol=lf
 k8s/dev/frontend.yaml eol=lf
 k8s/dev/kustomization.yaml eol=lf
 k8s/dev/namespace.yaml eol=lf
+k8s/monitoring/** text eol=lf

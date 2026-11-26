@@ -1,0 +1,24 @@
+# D4-04 Team monitoring platform in the DEV VM (A-09, DR-4).
+# Apply from the VM: cd /vagrant && bash scripts/monitoring/deploy.sh
+# (the Secret grafana-admin must exist first; the script creates it if missing).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - prometheus.yaml
+  - kube-state-metrics.yaml
+  - node-exporter.yaml
+  - grafana.yaml
+
+configMapGenerator:
+  - name: prometheus-config
+    files: [prometheus.yml]
+    options:
+      labels: { team: sirius, env: dev }
+  - name: grafana-datasources
+    files: [datasources.yaml=grafana-datasources.yaml]
+    options:
+      labels: { team: sirius, env: dev }
