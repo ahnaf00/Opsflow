@@ -38,6 +38,12 @@ chmod 600 /etc/systemd/system/jenkins.service.d/override.conf
 
 # Jenkins can build images and reach the DEV cluster
 usermod -aG docker jenkins
+# Jenkins may import its built images into K3s (load-images.sh) and nothing else as root
+
+echo 'jenkins ALL=(root) NOPASSWD: /usr/local/bin/k3s ctr images import -, /usr/local/bin/k3s ctr images ls' \
+  > /etc/sudoers.d/jenkins-k3s-import
+chmod 440 /etc/sudoers.d/jenkins-k3s-import
+
 install -d -o jenkins -g jenkins /var/lib/jenkins/.kube
 install -m 600 -o jenkins -g jenkins /etc/rancher/k3s/k3s.yaml /var/lib/jenkins/.kube/config
 
