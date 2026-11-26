@@ -1,4 +1,4 @@
-# DR-2: Image versioning and the Trivy severity gate
+# DR-3: Image versioning and the Trivy severity gate
 
 **Status:** Accepted (25 Nov) · **Owner:** Sumaiya Morshed
 
