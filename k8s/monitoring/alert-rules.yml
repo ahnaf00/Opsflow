@@ -1,0 +1,10 @@
+groups:
+  - name: opsflow-dev
+    rules:
+      - alert: OpsflowBackendDown
+        expr: sum(up{job="opsflow-backend"}) == 0 or absent(up{job="opsflow-backend"})
+        for: 1m
+        labels: { severity: critical, team: sirius, env: dev }
+        annotations:
+          summary: OpsFlow backend is down
+          description: No opsflow-backend pod in opsflow-dev has answered /metrics for 1 minute.
