@@ -80,27 +80,32 @@ Format: `ID  Item  [Owner, hours]`. Story and Epic hours are the sum of their Ta
          D3-05.3   PROD pulls from ECR  [Ahnaf Anan, 0.5h]
 
 4  Day 4 · PROD Release & Monitoring  [All, 8h]
-   4.1  D4-01 PROD application & MySQL  [Ahnaf Anan, 2h]
-         D4-01.1   PROD config + Secrets  [Safayet Ullah Neyam, 0.5h]
-         D4-01.2   MySQL on EBS  [Ahnaf Anan, 0.5h]
-         D4-01.3   2+ replicas, probes, limits  [Ahnaf Anan, 0.5h]
-         D4-01.4   PROD persistence test  [Sumaiya Morshed, 0.5h]
-   4.2  D4-02 Pipeline promotion to PROD  [Safayet Ullah Neyam, 3.5h]
-         D4-02.1   Promotion stage + approval  [Safayet Ullah Neyam, 0.5h]
-         D4-02.2   Secure PROD access, DR-3  [Safayet Ullah Neyam, 0.5h]
-         D4-02.3   DEPLOY v1.0.0, digest check  [Sumaiya Morshed, 0.5h]
-         D4-02.4   Runbook v1  [Ahnaf Anan, 0.5h]
-         D4-02.5   Hands-on practice (Ahnaf Anan)  [Ahnaf Anan, 0.5h]
-         D4-02.6   Hands-on practice (Sumaiya Morshed)  [Sumaiya Morshed, 0.5h]
-         D4-02.7   Hands-on practice (Safayet Ullah Neyam)  [Safayet Ullah Neyam, 0.5h]
-   4.3  D4-03 CloudWatch metrics, logs & alarm  [Sumaiya Morshed, 1.25h]
-         D4-03.1   CloudWatch agent + logs  [Sumaiya Morshed, 0.5h]
-         D4-03.2   Recovery alarm  [Ahnaf Anan, 0.5h]
-         D4-03.3   Cost record entry  [Sumaiya Morshed, 0.25h]
-   4.4  D4-04 Team monitoring platform  [Sumaiya Morshed, 1.25h]
-         D4-04.1   Prometheus + Grafana  [Sumaiya Morshed, 0.5h]
-         D4-04.2   Scrape DEV  [Sumaiya Morshed, 0.5h]
-         D4-04.3   Scrape PROD, DR-4  [Safayet Ullah Neyam, 0.25h]
+   4.1  D4-01 PROD application & MySQL  [Ahnaf Anan, 2.75h]
+         D4-01.1   PROD namespace, config + Secrets (created on PROD)  [Ahnaf Anan, 0.5h]
+         D4-01.2   MySQL on EBS-backed storage  [Ahnaf Anan, 0.5h]
+         D4-01.3   2+ replicas, probes, limits; entry from approved ranges  [Ahnaf Anan, 0.5h]
+         D4-01.4   PROD pulls from ECR with instance role (+ MySQL mirror)  [Ahnaf Anan, 0.25h]
+         D4-01.5   PROD persistence test  [Ahnaf Anan, 0.25h]
+         D4-01.6   No new public exposure: SG + open-port check  [Ahnaf Anan, 0.25h]
+         D4-01.7   Hands-on practice (Ahnaf Anan)  [Ahnaf Anan, 0.5h]
+   4.2  D4-02 Pipeline promotion to PROD, part 1: promotion path  [Safayet Ullah Neyam, 1.75h]
+         D4-02.1   Secure PROD access for Jenkins, DR-3  [Safayet Ullah Neyam, 0.5h]
+         D4-02.2   Promotion stage: tag v1.0.x, approval, same digest  [Safayet Ullah Neyam, 0.5h]
+         D4-02.3   PROD verification stage (rollout, health, smoke)  [Safayet Ullah Neyam, 0.25h]
+         D4-02.6   Hands-on practice (Safayet Ullah Neyam)  [Safayet Ullah Neyam, 0.5h]
+   4.3  D4-02 Pipeline promotion to PROD, part 2: release v1.0.0  [Sumaiya Morshed, 0.75h]
+         D4-02.4   DEPLOY v1.0.0, digest check, release record  [Sumaiya Morshed, 0.5h]
+         D4-02.5   Runbook v1: start, stop, release  [Sumaiya Morshed, 0.25h]
+   4.4  D4-03 CloudWatch metrics, logs & alarm  [Safayet Ullah Neyam, 1h]
+         D4-03.1   CloudWatch agent + log group, Terraform  [Safayet Ullah Neyam, 0.5h]
+         D4-03.2   EC2 auto-recovery alarm + one justified alarm  [Safayet Ullah Neyam, 0.25h]
+         D4-03.3   Cost record entry  [Safayet Ullah Neyam, 0.25h]
+   4.5  D4-04 Team monitoring platform  [Sumaiya Morshed, 1.75h]
+         D4-04.1   Prometheus + Grafana  [Sumaiya Morshed, 0.25h]
+         D4-04.2   Scrape DEV: app + workload metrics, team/env labels  [Sumaiya Morshed, 0.5h]
+         D4-04.3   Scrape PROD via the office /32 rule, DR-4  [Sumaiya Morshed, 0.25h]
+         D4-04.4   All targets up: targets page evidence  [Sumaiya Morshed, 0.25h]
+         D4-04.5   Hands-on practice (Sumaiya Morshed)  [Sumaiya Morshed, 0.5h]
 
 5  Day 5 · Reliability, Resilience & Release Freeze  [All, 8h]
    5.1  D5-01 Grafana dashboards & alert  [Sumaiya Morshed, 1h]
@@ -143,9 +148,9 @@ All three share responsibility and take tasks outside their lead area. Day 1: Su
 
 | Engineer | D1 | D2 | D3 | D4 | D5 | Total |
 |---|---|---|---|---|---|---|
-| Safayet Ullah Neyam | 4.25 | 2.5 | 2.5 | 2.25 | 1.75 | 13.25 |
-| Sumaiya Morshed | 0 | 2.75 | 3 | 3.25 | 3.5 | 12.5 |
-| Ahnaf Anan | 3.75 | 2.75 | 2.5 | 2.5 | 2.75 | 14.25 |
+| Safayet Ullah Neyam | 4.25 | 2.5 | 2.5 | 2.75 | 1.75 | 13.75 |
+| Sumaiya Morshed | 0 | 2.75 | 3 | 2.5 | 3.5 | 11.75 |
+| Ahnaf Anan | 3.75 | 2.75 | 2.5 | 2.75 | 2.75 | 14.5 |
 | **Team** | 8 | 8 | 8 | 8 | 8 | 40 |
 
 ## 4. Deployment Requests
