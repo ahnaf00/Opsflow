@@ -80,5 +80,5 @@ deployed with `scripts/monitoring/deploy.sh`):
 | DEV targets all up (`bash scripts/monitoring/verify.sh`) | 7 jobs up, `team=sirius`, `env=dev` (#657700) |
 | PROD SG allows only 30080 and 9100 from the office /32 for monitoring | Pending: `terraform output node_ingress_rules`, added with D4-04.3 |
 | PROD targets up (Prometheus targets page) | Pending: added when PROD is scraped |
-| `prod-kube-state-metrics` up, `kube_pod_container_status_restarts_total{env="prod"}` returns data (27 Nov) | Pending: screenshot `docs/screenshots/d5-01-1-targets.png` |
-| Dashboard shows DEV and PROD side by side from real data (27 Nov) | Pending: screenshot `docs/screenshots/d5-01-1-dashboard.png` |
+| `prod-kube-state-metrics` up, `kube_pod_container_status_restarts_total{env="prod"}` returns data (27 Nov, 12:08) | All 10 targets up, incl. `prod-kube-state-metrics` (`3.18.216.35:30081`); restarts query returns `dev 3`, `prod 1`. Screenshot `docs/screenshots/d5-01-1-targets.png` |
+| Dashboard shows DEV and PROD side by side from real data (27 Nov) | `Nexora OpsFlow – Team Sirius` (uid `sirius-opsflow`) provisioned from git; 600 API requests sent to DEV and PROD at 12:09-12:12. Screenshot `docs/screenshots/d5-01-1-dashboard.png` |
