@@ -179,3 +179,11 @@ variable "alert_email" {
   type        = string
   default     = ""
 }
+
+# ---- MySQL backups (D5-03, DR-5) --------------------------------------------------------------
+
+variable "backup_bucket" {
+  description = "S3 bucket for the MySQL backups. Created once by scripts/aws/bootstrap-backup-bucket.sh (not by Terraform), so it survives the timed rebuild."
+  type        = string
+  default     = "nexora-sirius-backup-0408"
+}
