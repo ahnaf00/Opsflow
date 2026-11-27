@@ -9,7 +9,7 @@ consequences and our own evidence. Assumptions they rely on are in [../assumptio
 | DR-2 | Image versioning and the Trivy severity gate | [dr-2-image-versioning-severity-gate.md](dr-2-image-versioning-severity-gate.md) | Sumaiya Morshed | Day 3 | Accepted (25 Nov) |
 | DR-3 | How Jenkins reaches and deploys to PROD securely | [dr-3-prod-access.md](dr-3-prod-access.md) | Ahnaf Anan | Day 4 | Proposed. Port and SSH checks filled; Jenkins key and release run pending |
 | DR-4 | Where the monitoring platform runs and how it reaches DEV and PROD securely | [dr-4-monitoring-placement.md](dr-4-monitoring-placement.md) | Sumaiya Morshed | Day 4 | Accepted (27 Nov) |
-| DR-5 | Backup method, schedule and storage location | `dr-5-backup.md` | Safayet Ullah Neyam | Day 5 | Not yet in the repository |
+| DR-5 | Backup method, schedule and storage location | [dr-5-backup.md](dr-5-backup.md) | Safayet Ullah Neyam | Day 5 | Draft (27 Nov), owner to confirm. Restore verified 34 s |
 
 ## Summary
 
@@ -22,4 +22,5 @@ consequences and our own evidence. Assumptions they rely on are in [../assumptio
   `scripts/prod/deploy.sh` on the node. The admin kubeconfig never leaves PROD; 6443 and 10250 stay closed.
 - **DR-4:** one Prometheus, Grafana and Alertmanager in the DEV VM. PROD is scraped from the office /32 on 9100,
   30080 and 30081 only. Dashboard `Nexora OpsFlow – Team Sirius` is code in `k8s/monitoring/dashboards/`.
-- **DR-5:** to be added by the owner.
+- **DR-5:** hourly `mysqldump --single-transaction` from the node to S3 `nexora-sirius-backup-0408` (versioned,
+  encrypted, 7 days, no delete for the node). RPO ≤ 1 h for instance loss, 0 otherwise. Restore checked by script.
