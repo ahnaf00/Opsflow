@@ -28,7 +28,13 @@ configMapGenerator:
     files: [dashboards.yaml=grafana-dashboard-provider.yml]
     options:
       labels: { team: sirius, env: dev }
+  # - name: grafana-dashboards
+  #   files: [dashboards/opsflow-dev-vs-prod.json]
+  #   options:
+  #     labels: { team: sirius, env: dev }
   - name: grafana-dashboards
-    files: [dashboards/opsflow-dev-vs-prod.json]
+    files:
+      - dashboards/opsflow-dev-vs-prod.json
+      - dashboards/opsflow-overview.json
     options:
       labels: { team: sirius, env: dev }
