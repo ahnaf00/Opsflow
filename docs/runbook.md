@@ -1,6 +1,6 @@
 # Runbook v1: Nexora OpsFlow (Team Sirius)
 
-**Version:** v1 draft (26 Nov) · final version D5-04.4 · **Owner:** Sumaiya Morshed · ticket #657672
+**Version:** final (27 Nov), D5-04.4 · **Owner:** Sumaiya Morshed · tickets #657672, #658255
 **Scope:** start, stop and check DEV and PROD; monitoring; release procedure (steps final after the v1.0.0 release, D4-02.4).
 
 Where a command runs is marked in brackets:
@@ -19,7 +19,7 @@ Where a command runs is marked in brackets:
 | Where | VirtualBox VM `opsflow-dev-sirius` on the laptop (Vagrant), IP `192.168.56.10` | EC2 `t3a.medium`, `us-east-2`, Elastic IP (`terraform -chdir=terraform output -raw node_public_ip`) |
 | Kubernetes | K3s `v1.31.4+k3s1`, single node | K3s `v1.31.4+k3s1`, single node (DR-1) |
 | App | http://192.168.56.10:30080 | `http://<node_public_ip>:30080`, office IP only |
-| Namespace | `opsflow-dev` | `<PROD namespace, from D4-01.1>` |
+| Namespace | `opsflow-dev` | `opsflow-prod` |
 | Jenkins | http://192.168.56.10:8080 | none (Jenkins in DEV deploys to PROD, DR-3) |
 | Monitoring | Prometheus http://192.168.56.10:30090 · Grafana http://192.168.56.10:30300 | scraped from DEV (DR-4) |
 | Access | `vagrant ssh` | SSH with your own key, from the office network only (A-21) |
@@ -152,12 +152,58 @@ the cost record. PROD targets in Prometheus show as down; that is expected.
 4. Jenkins deploys **the same image digest** to PROD over SSH with its `prod-ssh` key; `kubectl` runs on the node (DR-3). Then it runs the PROD
    verification stage: rollout, health, smoke test.
 5. **Digest check:** the ECR digest of the tag equals the image ID running on DEV and on PROD.
-   `<commands added with D4-02.4>`
+   [Laptop], on the office network, with the DEV VM running:
+   `powershell -ExecutionPolicy Bypass -File scripts\release\digest-check.ps1 -Tag <image-tag> -Release v1.0.x`
+   It compares DEV, ECR and PROD for both images, writes `docs/releases/<release>-digest-check.md` and exits 1
+   on any mismatch.
 6. Fill in the release record: version, commit, image digests, approver, time, verification result.
 7. If verification fails: roll back (section 6).
 
 ## 6. Rollback (D5-02.3)
-To be written on Day 5.
+
+**When:** a new release fails PROD verification (section 5, step 7), pods do not become ready, or errors rise
+after a release. Roll back first, find the cause afterwards. Announce it in the team chat (A-18).
+
+**Why there is no outage:** backend and frontend use `RollingUpdate` with `maxUnavailable: 0, maxSurge: 1`.
+A new pod that cannot start (wrong tag, failing probe) never replaces a running one, so the old version keeps
+serving until the rollback.
+
+### 6.1 Roll back one step (the previous image)
+[PROD] over SSH (DR-3); in DEV the same commands without `sudo k3s` and with `-n opsflow-dev`.
+```bash
+sudo k3s kubectl -n opsflow-prod rollout history deploy/opsflow-backend
+sudo k3s kubectl -n opsflow-prod rollout undo deploy/opsflow-backend
+sudo k3s kubectl -n opsflow-prod rollout undo deploy/opsflow-frontend          # if the frontend was released too
+sudo k3s kubectl -n opsflow-prod rollout status deploy/opsflow-backend --timeout=300s
+sudo k3s kubectl -n opsflow-prod rollout status deploy/opsflow-frontend --timeout=180s
+```
+`rollout undo` goes back one revision. If the previous revision was itself bad (check `rollout history` and the
+image of each ReplicaSet first), use 6.2.
+
+### 6.2 Roll back to a known release tag
+The last good tag is in [release-record.md](release-record.md). Both images use the same tag (DR-2), and the
+tag is already in ECR, so nothing is rebuilt.
+[PROD]
+```bash
+cd ~/opsflow && bash scripts/prod/deploy.sh <last-good-tag>        # e.g. 1.0.0-26f6edc
+```
+
+### 6.3 Check
+| Check | Command | Expected |
+|---|---|---|
+| Image | [PROD] `sudo k3s kubectl -n opsflow-prod get deploy -o jsonpath='{..image}'` | the previous / last good tag |
+| Pods | [PROD] `sudo k3s kubectl -n opsflow-prod get pods` | all Running and Ready, 2 per deployment, no `ErrImagePull` |
+| App | [Laptop] `curl.exe -fsS http://<ip>:30080/health/ready` | `"status":"ready","database":"connected"` |
+| Version | [Laptop] `curl.exe -fsS http://<ip>:30080/api/version` | the previous version |
+| Monitoring | [Browser] Grafana `Nexora OpsFlow – Team Sirius` | PROD availability 1, no new restarts |
+
+Then: add a row to the release record (result "rolled back"), and record the times in Redmine.
+
+### 6.4 Measured
+| Date | Env | Failure | Rollback started → done | Outage | By |
+|---|---|---|---|---|---|
+| 27 Nov, 09:14 UTC | DEV | bad image tag `opsflow-backend:bad-release`, new pod `ErrImageNeverPull` | 09:15:19 → 09:15:36 (**17 s**), back to `3df1fac` | none, `/health/ready` answered throughout | Sumaiya Morshed (practice, #658234) |
+| | PROD | | | | Ahnaf Anan (D5-02.3) |
 
 ---
 
