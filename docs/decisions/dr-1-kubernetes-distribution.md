@@ -23,7 +23,7 @@ Single-node Kubernetes in DEV (Vagrant VM on a workstation) and PROD (one EC2 in
 - One tool and one set of commands for both environments.
 - Reboot resilience in PROD comes from systemd, with no manual steps.
 - K3s ships Traefik and a local-path storage class. Whether to keep Traefik is decided on Day 2.
-- The K8s API (6443) must stay closed to the internet, so access is by SSH tunnel (DR-3).
+- The K8s API (6443) must stay closed to the internet, so access is by SSH to the node, which runs `kubectl` locally (DR-3).
 
 ## Evidence (fill in)
 | Measure | DEV | PROD |

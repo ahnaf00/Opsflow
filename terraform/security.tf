@@ -2,7 +2,7 @@
 #
 # IN  (each only from the approved sources in var.admin_cidrs, the office public IP /32):
 #   app_port (30080)     OpsFlow web UI, the frontend NodePort, same as DEV
-#   22                   SSH with a key; also the tunnel Jenkins uses to reach the K8s API (A-08)
+#   22                   SSH with a key; engineers, and Jenkins deploying to PROD (kubectl runs on the node, DR-3)
 #   monitoring_ports     Prometheus in the DEV VM scrapes the node through the office IP (A-09); 9100 = node-exporter
 # NO RULE, ever: 6443 (Kubernetes API), 3306 (MySQL), 10250 (kubelet), 2379-2380 (etcd).
 #

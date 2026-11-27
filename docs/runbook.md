@@ -149,7 +149,7 @@ the cost record. PROD targets in Prometheus show as down; that is expected.
 2. Tag the release: [Laptop] `git tag v1.0.x <commit>` then `git push origin v1.0.x`.
 3. Jenkins picks up the tag (SCM polling, A-07) and stops at the **manual approval**. The approver checks the
    DEV result and approves.
-4. Jenkins deploys **the same image digest** to PROD through the SSH tunnel (DR-3) and runs the PROD
+4. Jenkins deploys **the same image digest** to PROD over SSH with its `prod-ssh` key; `kubectl` runs on the node (DR-3). Then it runs the PROD
    verification stage: rollout, health, smoke test.
 5. **Digest check:** the ECR digest of the tag equals the image ID running on DEV and on PROD.
    `<commands added with D4-02.4>`
@@ -167,6 +167,7 @@ To be written on Day 5.
 |---|---|---|
 | `vagrant up`: "a VirtualBox machine with the name 'opsflow-dev-sirius' already exists" | `.vagrant` state lost track of the VM | Find the VM's UUID with `VBoxManage list vms`, write it to `.vagrant\machines\default\virtualbox\id`, then `vagrant up --no-provision` |
 | `vagrant up`: "Authentication failure. Retrying..." and `vagrant ssh` asks for a password | Vagrant's private key for the VM is missing | `ssh-keygen -t ed25519 -f .vagrant\machines\default\virtualbox\private_key -N '""'`, then `Get-Content ...\private_key.pub \| vagrant ssh -c "cat >> ~/.ssh/authorized_keys"` (password `vagrant`), then `vagrant reload --no-provision` |
+| Jenkins `Deploy PROD`: "REMOTE HOST IDENTIFICATION HAS CHANGED" | PROD was rebuilt, so it has a new host key (DR-3 pins it on first use) | [DEV VM] `sudo -u jenkins ssh-keygen -R <prod-ip> -f /var/lib/jenkins/.ssh/known_hosts_prod`, then run the release again |
 | Pods in `InvalidImageName` / `ErrImagePull` | Wrong or missing image tag | Check tags with `docker images`, re-run `deploy.sh <tag>` with an existing tag |
 | `curl -s ...` in PowerShell asks for "Uri:" | `curl` is an alias for `Invoke-WebRequest` in Windows PowerShell | Use `curl.exe`, or run it in the VM |
 | A target is DOWN in Prometheus | Pod not running, or (PROD) not on the office network | `kubectl get pods`; for PROD check `curl -s https://checkip.amazonaws.com` = `119.148.18.62` |
