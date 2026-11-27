@@ -1,6 +1,6 @@
 # DR-4: Where the monitoring platform runs and how it reaches PROD
 
-**Status:** Proposed (26 Nov) · final with D4-04.3/04.4 evidence · **Owner:** Sumaiya Morshed
+**Status:** Accepted (27 Nov) · **Owner:** Sumaiya Morshed
 **Related:** A-03, A-06, A-09, A-19, DR-1, DR-3 · tickets #657700, #657701
 
 ## Context
@@ -78,7 +78,7 @@ deployed with `scripts/monitoring/deploy.sh`):
 | DEV VM egress IP (`curl -s https://checkip.amazonaws.com`, in the VM, 26 Nov) | `119.148.18.62` = office /32 (A-06) |
 | DEV VM memory with monitoring + app + Jenkins (`free -m`, 26 Nov) | total 7935 MiB, used 2255, available 5371 |
 | DEV targets all up (`bash scripts/monitoring/verify.sh`) | 7 jobs up, `team=sirius`, `env=dev` (#657700) |
-| PROD SG allows only 30080 and 9100 from the office /32 for monitoring | Pending: `terraform output node_ingress_rules`, added with D4-04.3 |
-| PROD targets up (Prometheus targets page) | Pending: added when PROD is scraped |
+| PROD monitoring ports reachable from the office, private ports closed (TCP connect from `119.148.18.62`, 27 Nov 15:06 +06) | 9100, 30080, 30081 open; 6443, 10250, 3306, 2379 no answer. Rule source check: `terraform output node_ingress_rules` (Ahnaf Anan) |
+| PROD targets up (`bash scripts/monitoring/dashboard-check.sh`, 27 Nov 08:07 UTC) | `prod-node`, `prod-backend`, `prod-kube-state-metrics` up, `env=prod`; 47 passed, 0 failed |
 | `prod-kube-state-metrics` up, `kube_pod_container_status_restarts_total{env="prod"}` returns data (27 Nov, 12:08) | All 10 targets up, incl. `prod-kube-state-metrics` (`3.18.216.35:30081`); restarts query returns `dev 3`, `prod 1`. Screenshot `docs/screenshots/d5-01-1-targets.png` |
 | Dashboard shows DEV and PROD side by side from real data (27 Nov) | `Nexora OpsFlow – Team Sirius` (uid `sirius-opsflow`) provisioned from git; 600 API requests sent to DEV and PROD at 12:09-12:12. Screenshot `docs/screenshots/d5-01-1-dashboard.png` |

@@ -28,8 +28,8 @@ Single-node Kubernetes in DEV (Vagrant VM on a workstation) and PROD (one EC2 in
 ## Evidence (fill in)
 | Measure | DEV | PROD |
 |---|---|---|
-| `kubectl get nodes` | | |
-| Idle node memory (`free -m`) | Day 2 | Day 3 |
-| K3s memory (`systemctl status k3s`) | Day 2 | Day 3 |
-| Pod usage (`kubectl top pods -A`) | Day 2 | Day 3 |
+| `kubectl get nodes` | `opsflow-dev` Ready, `v1.31.4+k3s1`, Ubuntu 22.04.5, containerd 1.7.23-k3s2 (27 Nov 09:06 UTC) | |
+| Node memory (`free -m`) | total 7935 MiB, used 2688, available 4980, with app + monitoring + Jenkins running (27 Nov) | Day 3 |
+| K3s memory (`systemctl show k3s -p MemoryCurrent`) | 774 MiB for the k3s unit incl. containerd; `k3s-server` process 545 MiB (27 Nov) | Day 3 |
+| Pod usage (`kubectl top pods -A`) | largest: mysql-0 458Mi, grafana 296Mi, prometheus 256Mi, traefik 30Mi, backend 28Mi, frontend 6Mi (27 Nov) | Day 3 |
 | Reboot test result | | Day 3 |
