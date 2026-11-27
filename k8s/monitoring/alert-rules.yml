@@ -26,3 +26,105 @@ groups:
         annotations:
           summary: PROD node is unreachable
           description: node-exporter on 3.18.216.35:9100 has not answered for 2 minutes (node down, security group, or not on the office network).
+
+  # D5-01 Additional alerts requested by the engineering lead. They fire only when the condition is true
+  # (for example a failure at midnight); Alertmanager then emails the team. Manual: docs/alert-rules-manual.pdf
+  - name: opsflow-quality
+    rules:
+      - alert: ProdHighErrorRate
+        expr: |
+          (
+            sum(rate(opsflow_http_requests_total{job="prod-backend",status_code=~"5.."}[5m]))
+            / sum(rate(opsflow_http_requests_total{job="prod-backend"}[5m]))
+          ) > 0.05
+          and sum(rate(opsflow_http_requests_total{job="prod-backend"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical, team: sirius, env: prod }
+        annotations:
+          summary: PROD is failing more than 5% of requests
+          description: More than 5 in 100 PROD requests returned a server error (5xx) for 5 minutes, with real traffic (more than 3 requests a minute).
+
+      - alert: ProdSlowResponses
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(opsflow_http_request_duration_seconds_bucket{job="prod-backend"}[5m]))) > 1
+        for: 10m
+        labels: { severity: warning, team: sirius, env: prod }
+        annotations:
+          summary: PROD is answering slowly
+          description: The slowest 5 in 100 PROD requests took longer than 1 second for 10 minutes.
+
+  - name: opsflow-workloads
+    rules:
+      - alert: DatabaseDown
+        expr: kube_statefulset_status_replicas_ready{statefulset="mysql", namespace=~"opsflow-(dev|prod)"} < 1
+        for: 2m
+        labels: { severity: critical, team: sirius }
+        annotations:
+          summary: "MySQL is not ready in {{ $labels.namespace }}"
+          description: "The MySQL pod in {{ $labels.namespace }} has not been ready for 2 minutes. Orders cannot be read or saved."
+
+      - alert: AppReplicasMissing
+        expr: |
+          kube_deployment_status_replicas_available{namespace=~"opsflow-(dev|prod)", deployment=~"opsflow-(backend|frontend)"}
+          < kube_deployment_spec_replicas{namespace=~"opsflow-(dev|prod)", deployment=~"opsflow-(backend|frontend)"}
+        for: 5m
+        labels: { severity: warning, team: sirius }
+        annotations:
+          summary: "{{ $labels.deployment }} is running with fewer copies than planned in {{ $labels.namespace }}"
+          description: "Only {{ $value }} copies of {{ $labels.deployment }} are available for 5 minutes. The site still works but has less protection against a failure."
+
+      - alert: AppRestartingOften
+        expr: increase(kube_pod_container_status_restarts_total{namespace=~"opsflow-(dev|prod)"}[15m]) > 3
+        labels: { severity: warning, team: sirius }
+        annotations:
+          summary: "{{ $labels.pod }} keeps restarting in {{ $labels.namespace }}"
+          description: "{{ $labels.pod }} restarted more than 3 times in 15 minutes (crash loop). Kubernetes recovers it each time, but something keeps failing."
+
+  - name: opsflow-capacity
+    rules:
+      - alert: ProdDiskAlmostFull
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{job="prod-node", mountpoint="/"} / node_filesystem_size_bytes{job="prod-node", mountpoint="/"}) > 85
+        for: 10m
+        labels: { severity: warning, team: sirius, env: prod }
+        annotations:
+          summary: PROD disk is more than 85% full
+          description: "The PROD server root disk is {{ $value | printf \"%.0f\" }}% full. MySQL and logs stop working if it fills up."
+
+
+
+
+
+
+
+
+
+
+# groups:
+#   - name: opsflow-dev
+#     rules:
+#       - alert: OpsflowBackendDown
+#         expr: sum(up{job="opsflow-backend"}) == 0 or absent(up{job="opsflow-backend"})
+#         for: 1m
+#         labels: { severity: critical, team: sirius, env: dev }
+#         annotations:
+#           summary: OpsFlow backend is down
+#           description: No opsflow-backend pod in opsflow-dev has answered /metrics for 1 minute.
+
+#   - name: opsflow-prod
+#     rules:
+#       - alert: ProdBackendDown
+#         expr: up{job="prod-backend"} == 0
+#         for: 2m
+#         labels: { severity: critical, team: sirius, env: prod }
+#         annotations:
+#           summary: PROD OpsFlow backend is down
+#           description: Prometheus could not reach the PROD backend /metrics on 3.18.216.35:30080 for 2 minutes.
+
+#       - alert: ProdNodeDown
+#         expr: up{job="prod-node"} == 0
+#         for: 2m
+#         labels: { severity: critical, team: sirius, env: prod }
+#         annotations:
+#           summary: PROD node is unreachable
+#           description: node-exporter on 3.18.216.35:9100 has not answered for 2 minutes (node down, security group, or not on the office network).
