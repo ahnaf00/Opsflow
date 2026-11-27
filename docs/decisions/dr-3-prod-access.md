@@ -91,8 +91,8 @@ a Secret file.
 | Check | Result |
 |---|---|
 | SG: 22 only from the office /32, no 6443/10250/3306 rule (`terraform output node_ingress_rules`) | Pending |
-| 6443 and 10250 closed from the office (`Test-NetConnection <ip> -Port 6443`) | Pending (see A-27, #657649) |
-| Password login refused (`ssh -o PubkeyAuthentication=no ubuntu@<ip>` → `Permission denied (publickey)`) | Pending |
+| 6443 and 10250 closed from the office (TCP connect from the office IP `119.148.18.62`, 4 s timeout, 27 Nov 15:06 +06) | 6443, 10250, 3306, 2379 no answer; 22, 30080, 9100, 30081 open (see A-27, #657649) |
+| Password login refused (`ssh -o PubkeyAuthentication=no ubuntu@<ip>`, 27 Nov 15:06 +06) | `ubuntu@3.18.216.35: Permission denied (publickey).` |
 | Jenkins public key in `/home/ubuntu/.ssh/authorized_keys`, separate from the engineers' keys | Pending: record how it was added |
 | `prod-ssh` listed in Jenkins credentials (screenshot, no key visible) | Pending |
 | Release run: `Approve PROD` → `Deploy PROD` → `Verify PROD` green, `release-record.txt` shows PROD MATCH | Jenkins #___ |
