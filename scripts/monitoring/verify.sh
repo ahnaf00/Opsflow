@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 PROM=http://127.0.0.1:30090
 APP=http://127.0.0.1:30080
 GRAFANA=http://127.0.0.1:30300
-EXPECTED_JOBS="prometheus opsflow-backend kubernetes-apiservers kubernetes-nodes kubernetes-cadvisor kube-state-metrics node-exporter prod-node prod-backend"
+EXPECTED_JOBS="prometheus opsflow-backend kubernetes-apiservers kubernetes-nodes kubernetes-cadvisor kube-state-metrics node-exporter prod-node prod-backend prod-kube-state-metrics"
 FULL=false; [ "${1:-}" = "--full" ] && FULL=true
 
 passed=0; failed=0
