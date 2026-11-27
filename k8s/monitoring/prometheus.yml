@@ -122,3 +122,10 @@ scrape_configs:
     static_configs:
       - targets: ["3.18.216.35:30080"]
         labels: { team: sirius, env: prod }
+
+  # D5-01.1 PROD workload health (pod restarts, ready replicas): kube-state-metrics on NodePort 30081, office /32 only
+  - job_name: prod-kube-state-metrics
+    honor_labels: true
+    static_configs:
+      - targets: ["3.18.216.35:30081"]
+        labels: { team: sirius, env: prod }

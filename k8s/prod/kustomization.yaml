@@ -10,3 +10,4 @@ resources:
   - frontend.yaml
   - frontend-nodeport.yaml
   - node-exporter.yaml
+  - kube-state-metrics.yaml

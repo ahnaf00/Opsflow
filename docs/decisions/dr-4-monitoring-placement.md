@@ -35,6 +35,12 @@ deployed with `scripts/monitoring/deploy.sh`):
 - **PROD** is scraped over the internet from the office IP: `<node_public_ip>:9100` (job `prod-node`) and
   `<node_public_ip>:30080/metrics` (job `prod-backend`). Labels `team=sirius`, `env=prod`.
   Jobs are in `k8s/monitoring/prometheus.yml`, enabled in D4-04.3.
+- **PROD workload health** (added 27 Nov, D5-01.1): a kube-state-metrics in `opsflow-prod` that sees only that
+  namespace (namespaced Role: pods, deployments, replicasets, statefulsets), published on NodePort 30081 and
+  scraped as `<node_public_ip>:30081` (job `prod-kube-state-metrics`). The security group opens 30081 to the
+  office /32 only, like 9100 (`monitoring_ports`). Handbook 3.5 asks for pod restarts from PROD as well as DEV.
+- **Dashboard** `Nexora OpsFlow – Team Sirius` is code: `k8s/monitoring/dashboards/opsflow-dev-vs-prod.json`,
+  loaded by Grafana at start-up, so a rebuild of the DEV VM restores it.
 
 ## Why
 - Nothing monitoring-related takes memory from the small PROD node.
@@ -54,9 +60,14 @@ deployed with `scripts/monitoring/deploy.sh`):
   hit a different pod. Counters then jump between pods and `rate()` on PROD app counters is unreliable.
   PROD app metrics are used for availability (`up`, `/health`) and rough trends only; per-pod PROD metrics
   would need option D or an in-cluster agent (hardening roadmap).
-- **No Kubernetes workload metrics from PROD.** kube-state-metrics and the kubelet are not reachable
-  (10250 and 6443 stay closed). PROD pod and node health come from node-exporter, the app's `up`, and
-  CloudWatch (D4-03).
+- **PROD workload metrics come from kube-state-metrics only** (revised 27 Nov). Pod restarts, readiness and
+  replica counts for `opsflow-prod` are scraped on 30081. The kubelet/cAdvisor stays unreachable (10250 and 6443
+  stay closed), so there is no per-container CPU or memory for PROD; node-level use comes from node-exporter and
+  CloudWatch (D4-03). 30081 is plain HTTP, office /32 only, and the metrics hold pod names and states, not data
+  or secrets. Cost on PROD: about 20-30 MiB of memory (limit 64 MiB).
+- **Monitoring images are not from ECR.** node-exporter (Docker Hub) and kube-state-metrics (`registry.k8s.io`)
+  are pulled from their public registries with pinned versions. Handbook 3.3 says images come only from the
+  team's ECR. We read that rule as covering the OpsFlow application images; mirroring these two into ECR is on the hardening roadmap.
 - **DEV VM size stays 4 vCPU / 8 GB** (A-03): with monitoring, the app and Jenkins running, 2.2 GiB is used
   and 5.3 GiB available (see Evidence).
 
@@ -69,3 +80,5 @@ deployed with `scripts/monitoring/deploy.sh`):
 | DEV targets all up (`bash scripts/monitoring/verify.sh`) | 7 jobs up, `team=sirius`, `env=dev` (#657700) |
 | PROD SG allows only 30080 and 9100 from the office /32 for monitoring | Pending: `terraform output node_ingress_rules`, added with D4-04.3 |
 | PROD targets up (Prometheus targets page) | Pending: added when PROD is scraped |
+| `prod-kube-state-metrics` up, `kube_pod_container_status_restarts_total{env="prod"}` returns data (27 Nov) | Pending: screenshot `docs/screenshots/d5-01-1-targets.png` |
+| Dashboard shows DEV and PROD side by side from real data (27 Nov) | Pending: screenshot `docs/screenshots/d5-01-1-dashboard.png` |
