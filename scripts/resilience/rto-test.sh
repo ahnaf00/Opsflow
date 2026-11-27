@@ -15,6 +15,7 @@
 # - RPO     = data lost: row counts and the highest order id before the failure and after recovery.
 # Announce it in the team chat before running (A-18). Prints a row for docs/resilience-test-record.md.
 # The probe log (resilience-<scenario>-<time>.log, git-ignored) is the evidence; keep it with the record.
+
 set -euo pipefail
 SCENARIO="${1:?usage: rto-test.sh pod-kill|db-restart|reboot}"
 case "$SCENARIO" in pod-kill|db-restart|reboot) ;; *) echo "unknown scenario: $SCENARIO" >&2; exit 2 ;; esac
