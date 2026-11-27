@@ -46,6 +46,12 @@ systemctl list-timers opsflow-ecr-pull-secret.timer --no-pager
 bash "$(dirname "$SRC")/cloudwatch-agent.sh"
 
 # D5-03.2 Hourly MySQL backup to S3 (DR-5). RPO <= 1 hour. Persistent=true runs a missed backup after boot.
+# SKIP_BACKUP_TIMER=1 leaves it out: used by the rebuild drill (scripts/resilience/rebuild-drill.sh), so a
+# second node never writes to the backup bucket or moves opsflow/latest.json.
+if [ "${SKIP_BACKUP_TIMER:-0}" = 1 ]; then
+  echo "SKIP_BACKUP_TIMER=1: hourly MySQL backup timer not installed"
+  exit 0
+fi
 install -m 755 "$(dirname "$SRC")/mysql-backup.sh" /usr/local/bin/opsflow-mysql-backup
 
 cat > /etc/systemd/system/opsflow-mysql-backup.service <<'UNIT'
