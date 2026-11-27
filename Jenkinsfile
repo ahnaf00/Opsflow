@@ -311,7 +311,7 @@ pipeline {
         withCredentials([sshUserPrivateKey(credentialsId: 'github-deploy-key', keyFileVariable: 'GH_KEY')]) {
           sh '''
             set +x
-            echo "$RELEASE_TAG" | grep -Eq '^v1[.]0[.][0-9]+$' || { echo "Release tag must look like v1.0.x"; exit 1; }
+            [ "$RELEASE_TAG" = "v1.0-prr" ] || { echo "Only the release tag v1.0-prr can be promoted to PROD (got: $RELEASE_TAG)"; exit 1; }
             mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
             export GIT_SSH_COMMAND="ssh -i '$GH_KEY' -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$HOME/.ssh/known_hosts_github"
             refs=$(git ls-remote "$GIT_URL" "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")
