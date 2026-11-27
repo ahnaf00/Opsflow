@@ -1,0 +1,32 @@
+bad_release=v1.0.2 image_tag=1.0.0-945a6f6 commit=945a6f65f19d6c0eafae150620e315a0f760365a build=33 url=http://192.168.56.10:8080/job/OpsFlow%20Pipeline/33/
+reason=Deploy PROD failed
+deploy_started=2026-11-27T09:39:37Z
+failure_detected=2026-11-27T09:45:05Z   detection_time=328s
+--- rollback on the node
+ROLLBACK START 2026-11-27T09:45:07Z
+  opsflow-backend: revision 4 -> back to 3 (072262450408.dkr.ecr.us-east-2.amazonaws.com/opsflow-sirius-backend:1.0.0-34de97b)
+deployment.apps/opsflow-backend rolled back
+  opsflow-frontend: revision 4 -> back to 3 (072262450408.dkr.ecr.us-east-2.amazonaws.com/opsflow-sirius-frontend:1.0.0-34de97b)
+deployment.apps/opsflow-frontend rolled back
+deployment "opsflow-backend" successfully rolled out
+Waiting for deployment "opsflow-frontend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "opsflow-frontend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "opsflow-frontend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "opsflow-frontend" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "opsflow-frontend" rollout to finish: 1 old replicas are pending termination...
+deployment "opsflow-frontend" successfully rolled out
+ROLLBACK DONE  2026-11-27T09:45:12Z  duration=5s
+--- PROD after rollback
+POD                                   READY   IMAGE
+kube-state-metrics-6755868b4b-9hhzx   true    registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0
+mysql-0                               true    mysql:8.4
+node-exporter-vwhnf                   true    prom/node-exporter:v1.12.1
+opsflow-backend-8674bbbcf-6vsgs       true    072262450408.dkr.ecr.us-east-2.amazonaws.com/opsflow-sirius-backend:1.0.0-34de97b
+opsflow-backend-8674bbbcf-frp5m       true    072262450408.dkr.ecr.us-east-2.amazonaws.com/opsflow-sirius-backend:1.0.0-34de97b
+opsflow-frontend-64d4bbd57c-j5lkg     false   072262450408.dkr.ecr.us-east-2.amazonaws.com/opsflow-sirius-frontend:1.0.0-945a6f6
+opsflow-frontend-7678cb44fd-gjlhs     true    072262450408.dkr.ecr.us-east-2.amazonaws.com/opsflow-sirius-frontend:1.0.0-34de97b
+opsflow-frontend-7678cb44fd-ndz4n     true    072262450408.dkr.ecr.us-east-2.amazonaws.com/opsflow-sirius-frontend:1.0.0-34de97b
+{"status":"ready","database":"connected"}
+{"service":"opsflow-api","version":"1.0.0-34de97b","environment":"PROD"}
+recovered=2026-11-27T09:45:14Z   rollback_time=9s   total_time=337s
+RESULT: PROD back on the previous stable release
