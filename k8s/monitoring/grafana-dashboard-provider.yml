@@ -1,0 +1,13 @@
+# D5-01.1 Grafana loads every dashboard JSON in /etc/grafana/dashboards at start-up (dashboards as code, in git).
+# UI changes are not saved back: edit k8s/monitoring/dashboards/*.json, commit, then run scripts/monitoring/deploy.sh.
+apiVersion: 1
+providers:
+  - name: sirius
+    orgId: 1
+    folder: Nexora OpsFlow
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards

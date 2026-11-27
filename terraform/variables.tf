@@ -114,9 +114,9 @@ variable "app_port" {
 }
 
 variable "monitoring_ports" {
-  description = "Ports Prometheus in the DEV VM scrapes through the office IP (A-09, DR-4). 9100 = node-exporter."
+  description = "Ports Prometheus in the DEV VM scrapes through the office IP (A-09, DR-4). 9100 = node-exporter, 30081 = kube-state-metrics (opsflow-prod only, D5-01.1)."
   type        = list(number)
-  default     = [9100]
+  default     = [9100, 30081]
 
   validation {
     # Handbook 5.3: the Kubernetes API, etcd, kubelet and MySQL are never opened.
