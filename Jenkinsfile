@@ -1,7 +1,43 @@
 // Team Sirius - OpsFlow pipeline (job Definition = Pipeline script from SCM, branch */main, Script Path: Jenkinsfile)
 // Handbook 3.4: Checkout > Test > Build > Trivy > Deploy DEV + verify > Push same image to ECR
 //               > manual approval with release tag v1.0.x > Deploy PROD + verify > release record.
+// A failed PROD deploy or verify is rolled back automatically to the previous stable release (prodRollback).
 // Not approved (Abort, or no answer in 30 min): the run ends green and the release stays in DEV.
+// D5-02.3 Automatic rollback: a PROD release that fails to deploy or verify is rolled back to the
+// previous stable release by Jenkins (rollback.sh on the node, over the DR-3 SSH path). The run stays FAILED.
+def prodRollback(String reason) {
+  withCredentials([sshUserPrivateKey(credentialsId: 'prod-ssh',
+                   keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+    withEnv(["ROLLBACK_REASON=${reason}"]) {
+      sh '''
+        set +x
+        ssh_prod() {
+          ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
+              -o UserKnownHostsFile="$HOME/.ssh/known_hosts_prod" "$SSH_USER@$PROD_HOST" "$@"
+        }
+        detected=$(date +%s)
+        started=$(cat prod-deploy-start.txt 2>/dev/null || echo "$detected")
+        echo "$ROLLBACK_REASON for $RELEASE_TAG ($IMAGE_TAG): rolling PROD back to the previous stable release"
+        if ssh_prod "cd ~/opsflow && bash scripts/prod/rollback.sh restore '$BUILD_NUMBER-$GIT_SHORT'" > rollback-node.txt 2>&1; then rc=0; else rc=$?; fi
+        recovered=$(date +%s)
+        {
+          echo "bad_release=$RELEASE_TAG image_tag=$IMAGE_TAG commit=$GIT_COMMIT build=$BUILD_NUMBER url=$BUILD_URL"
+          echo "reason=$ROLLBACK_REASON"
+          echo "deploy_started=$(date -u -d @$started +%FT%TZ)"
+          echo "failure_detected=$(date -u -d @$detected +%FT%TZ)   detection_time=$((detected - started))s"
+          echo "--- rollback on the node"
+          cat rollback-node.txt
+          echo "recovered=$(date -u -d @$recovered +%FT%TZ)   rollback_time=$((recovered - detected))s   total_time=$((recovered - started))s"
+          [ "$rc" = 0 ] && echo "RESULT: PROD back on the previous stable release" \
+                        || echo "RESULT: ROLLBACK FAILED (exit $rc): follow the runbook rollback by hand"
+        } | tee rollback-record.txt
+      '''
+    }
+  }
+  archiveArtifacts artifacts: 'rollback-record.txt', allowEmptyArchive: true
+  currentBuild.description = "${env.RELEASE_TAG} (${env.IMAGE_TAG}) rejected: PROD rolled back to the previous release"
+}
+
 pipeline {
   agent any
   options {
@@ -338,6 +374,9 @@ pipeline {
             tar czf - k8s/prod scripts/prod scripts/dev/create-secrets.sh scripts/dev/create-initdb-configmap.sh \
                       scripts/dev/persistence-test.sh database \
               | ssh_prod 'rm -rf ~/opsflow && mkdir -p ~/opsflow && tar xzf - -C ~/opsflow'
+            # Remember the current stable release, so a failed deploy can be rolled back (rollback.sh)
+            ssh_prod "cd ~/opsflow && bash scripts/prod/rollback.sh save '$BUILD_NUMBER-$GIT_SHORT'"
+            date +%s > prod-deploy-start.txt
             # Deploy the exact tag that passed DEV and is in ECR (MySQL is managed by hand and not touched)
             if ! ssh_prod "cd ~/opsflow && bash scripts/prod/deploy.sh '$IMAGE_TAG'" > prod-deploy.txt 2>&1; then
               cat prod-deploy.txt; echo "PROD deploy failed"; exit 1
@@ -346,6 +385,9 @@ pipeline {
           '''
         }
         archiveArtifacts artifacts: 'prod-deploy.txt', fingerprint: true
+      }
+      post {
+        failure { script { prodRollback('Deploy PROD failed') } }
       }
     }
 
@@ -397,6 +439,9 @@ pipeline {
         '''
         archiveArtifacts artifacts: 'prod-version.txt, release-record.txt', fingerprint: true
         script { currentBuild.description = "${env.RELEASE_TAG} = ${env.IMAGE_TAG} live in PROD (approved by ${env.APPROVER})" }
+      }
+      post {
+        failure { script { prodRollback('Verify PROD failed') } }
       }
     }
   }
