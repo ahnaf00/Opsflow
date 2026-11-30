@@ -5,32 +5,32 @@
 # ---- Account and team ----------------------------------------------------------------
 
 variable "region" {
-  description = "Team Sirius region. Every other region is denied by the account guardrails."
+  description = "Team Ahnaf region. Every other region is denied by the account guardrails."
   type        = string
-  default     = "us-east-2"
+  default     = "ap-southeast-2"
 
   validation {
-    condition     = var.region == "us-east-2"
-    error_message = "Team Sirius (T05) works only in us-east-2 (AWS Usage Guidelines 3.1)."
+    condition     = var.region == "ap-southeast-2"
+    error_message = "This account only allows ap-southeast-2."
   }
 }
 
 variable "aws_profile" {
   description = "AWS CLI profile on the engineer's workstation (Guidelines 2.2)."
   type        = string
-  default     = "nexora"
+  default     = "personal"
 }
 
 variable "team_name" {
   description = "Team name in lower case, used in resource names (Guidelines 5.1) and the TeamName tag."
   type        = string
-  default     = "sirius"
+  default     = "ahnaf"
 }
 
 variable "team_id" {
   description = "Value of the Team tag. The guardrails reject another team's value (Guidelines 5.2)."
   type        = string
-  default     = "t05-sirius"
+  default     = "ahnaf"
 }
 
 variable "project" {
@@ -58,7 +58,7 @@ variable "owner" {
 # ---- Network (used from D3-03.2 / D3-03.3) ---------------------------------------------
 
 variable "vpc_cidr" {
-  description = "Team Sirius VPC range (Team Access Sheet, assumption A-05)."
+  description = "Team Ahnaf VPC range (Team Access Sheet, assumption A-05)."
   type        = string
   default     = "10.15.0.0/16"
 
@@ -82,11 +82,11 @@ variable "public_subnet_cidr" {
 variable "availability_zone" {
   description = "PROD runs in one AZ, chosen explicitly (Guidelines 3.2). Change it if the instance type is not offered there."
   type        = string
-  default     = "us-east-2a"
+  default     = "ap-southeast-2a"
 
   validation {
-    condition     = startswith(var.availability_zone, "us-east-2")
-    error_message = "The availability zone must be in us-east-2."
+    condition     = startswith(var.availability_zone, "ap-southeast-2")
+    error_message = "The availability zone must be in ap-southeast-2."
   }
 }
 
@@ -128,13 +128,13 @@ variable "monitoring_ports" {
 # ---- PROD node (used from D3-04.1) ------------------------------------------------------------
 
 variable "instance_type" {
-  description = "PROD node size. 4 GiB is the practical minimum (Guidelines 4.3); t3a runs the linux/amd64 images."
+  description = "PROD node size. 4 GiB is the practical minimum (Guidelines 4.3). c7i-flex.large (2 vCPU / 4 GiB, amd64) is allowed on the AWS Free plan; t3a.medium is not."
   type        = string
-  default     = "t3a.medium"
+  default     = "c7i-flex.large"
 
   validation {
-    condition     = can(regex("^(t3|t3a|t4g)[.](micro|small|medium|large)$", var.instance_type))
-    error_message = "Allowed: t3, t3a or t4g in micro, small, medium or large (Guidelines 4.3)."
+    condition     = can(regex("^((t3|t3a)[.](micro|small|medium|large)|(c7i|m7i)-flex[.]large)$", var.instance_type))
+    error_message = "Allowed: t3 or t3a in micro, small, medium or large, or c7i-flex.large / m7i-flex.large (amd64 images)."
   }
 }
 
@@ -175,7 +175,7 @@ variable "log_retention_days" {
 }
 
 variable "alert_email" {
-  description = "Optional e-mail for alarm notifications (SNS nexora-sirius-alerts). Empty = no topic. Set it in the git-ignored terraform.tfvars."
+  description = "Optional e-mail for alarm notifications (SNS nexora-ahnaf-alerts). Empty = no topic. Set it in the git-ignored terraform.tfvars."
   type        = string
   default     = ""
 }
@@ -185,5 +185,5 @@ variable "alert_email" {
 variable "backup_bucket" {
   description = "S3 bucket for the MySQL backups. Created once by scripts/aws/bootstrap-backup-bucket.sh (not by Terraform), so it survives the timed rebuild."
   type        = string
-  default     = "nexora-sirius-backup-0408"
+  default     = "opsflow-ahnaf-backup-1130"
 }

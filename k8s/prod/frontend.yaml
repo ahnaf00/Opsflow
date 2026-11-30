@@ -4,7 +4,7 @@ kind: Service
 metadata:
   name: opsflow-frontend
   namespace: opsflow-prod
-  labels: { app: opsflow-frontend, team: sirius, env: prod }
+  labels: { app: opsflow-frontend, team: ahnaf, env: prod }
 spec:
   type: ClusterIP
   selector: { app: opsflow-frontend }
@@ -16,7 +16,7 @@ kind: Deployment
 metadata:
   name: opsflow-frontend
   namespace: opsflow-prod
-  labels: { app: opsflow-frontend, team: sirius, env: prod }
+  labels: { app: opsflow-frontend, team: ahnaf, env: prod }
 spec:
   replicas: 2
   revisionHistoryLimit: 5
@@ -27,7 +27,7 @@ spec:
     rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
   template:
     metadata:
-      labels: { app: opsflow-frontend, team: sirius, env: prod }
+      labels: { app: opsflow-frontend, team: ahnaf, env: prod }
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -37,7 +37,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: frontend
-          image: ECR_REGISTRY/opsflow-sirius-frontend:IMAGE_TAG
+          image: ECR_REGISTRY/opsflow-ahnaf-frontend:IMAGE_TAG
           imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 8080 }

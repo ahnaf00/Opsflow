@@ -29,8 +29,11 @@ resource "aws_instance" "drill" {
     node_name       = "${local.name_prefix}-drill"
   })
 
-  credit_specification {
-    cpu_credits = "standard"
+  dynamic "credit_specification" {
+    for_each = startswith(var.instance_type, "t") ? [1] : []
+    content {
+      cpu_credits = "standard"
+    }
   }
 
   metadata_options {
@@ -49,6 +52,13 @@ resource "aws_instance" "drill" {
   }
 
   tags = { Name = "${local.name_prefix}-drill", Purpose = "rebuild-drill" }
+
+  # The first-boot script downloads K3s, so the way out to the internet and the role must exist first.
+  depends_on = [
+    aws_route_table_association.public,
+    aws_vpc_security_group_egress_rule.node,
+    aws_iam_role_policy.ec2_access,
+  ]
 }
 
 output "drill_public_ip" {

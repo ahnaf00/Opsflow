@@ -14,7 +14,7 @@ evaluation_interval: 30s
 tests:
   - interval: 30s
     input_series:
-      - series: 'up{job="prod-backend", instance="3.18.216.35:30080", env="prod", team="sirius"}'
+      - series: 'up{job="prod-backend", instance="PROD_HOST:30080", env="prod", team="ahnaf"}'
         values: '1 1 0x12'
     alert_rule_test:
       - eval_time: 30s
@@ -23,9 +23,9 @@ tests:
       - eval_time: 4m
         alertname: ProdBackendDown
         exp_alerts:
-          - exp_labels: {severity: critical, team: sirius, env: prod, job: prod-backend, instance: "3.18.216.35:30080"}
+          - exp_labels: {severity: critical, team: ahnaf, env: prod, job: prod-backend, instance: "PROD_HOST:30080"}
             exp_annotations:
               summary: "PROD OpsFlow backend is down"
-              description: "Prometheus could not reach the PROD backend /metrics on 3.18.216.35:30080 for 2 minutes."
+              description: "Prometheus could not reach the PROD backend /metrics on PROD_HOST:30080 for 2 minutes."
 YAML
 unit_test ProdBackendDown "$TMP"

@@ -1,6 +1,6 @@
 # PROD stack: kubectl kustomize k8s/prod   (applied on the node by scripts/prod/deploy.sh)
 # Placeholders replaced at deploy time: ECR_REGISTRY, IMAGE_TAG, PUBLIC_IP.
-# Backend and frontend only. MySQL (mysql.yaml) is applied once by hand over SSH, never by the pipeline.
+# Backend and frontend only. MySQL (mysql.yaml) is applied once by scripts/prod/bootstrap-node.sh, never by the pipeline.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

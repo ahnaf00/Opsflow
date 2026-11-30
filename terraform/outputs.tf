@@ -16,7 +16,7 @@ output "name_prefix" {
 }
 
 output "vpc_id" {
-  description = "Team Sirius PROD VPC (D3-03.2)."
+  description = "Team Ahnaf PROD VPC (D3-03.2)."
   value       = aws_vpc.main.id
 }
 
@@ -67,7 +67,7 @@ output "node_ami" {
 
 output "ssh_command" {
   description = "Log in from the office network with your own key."
-  value       = "ssh -i ~/.ssh/nexora-sirius-prod ubuntu@${aws_eip.node.public_ip}"
+  value       = "ssh -i ~/.ssh/opsflow-practice ubuntu@${aws_eip.node.public_ip}"
 }
 
 output "app_url" {
@@ -88,11 +88,6 @@ output "ecr_repository_urls" {
 output "ci_user_name" {
   description = "IAM user Jenkins pushes as. Its access key lives only in the Jenkins credential store."
   value       = aws_iam_user.ci.name
-}
-
-output "permissions_boundary_arn" {
-  description = "Boundary every IAM role and user must carry."
-  value       = local.permissions_boundary_arn
 }
 
 output "backend_log_group" {

@@ -31,7 +31,7 @@ for job in $EXPECTED_JOBS; do
   check "job $job is up" "[ \"\$(echo \"\$targets\" | jq -r --arg j $job '[.data.activeTargets[] | select(.labels.job==\$j and .health==\"up\")] | length')\" -ge 1 ]"
 done
 check "no target down" "[ \"\$(echo \"\$targets\" | jq '[.data.activeTargets[] | select(.health!=\"up\")] | length')\" -eq 0 ]"
-check "every target has team=sirius and env" "[ \"\$(echo \"\$targets\" | jq '[.data.activeTargets[] | select(.labels.team!=\"sirius\" or .labels.env==null)] | length')\" -eq 0 ]"
+check "every target has team=ahnaf and env" "[ \"\$(echo \"\$targets\" | jq '[.data.activeTargets[] | select(.labels.team!=\"ahnaf\" or .labels.env==null)] | length')\" -eq 0 ]"
 
 step "3. App metrics follow real traffic"
 before="$(val 'sum(opsflow_http_requests_total{env="dev",route="/api/products"})')"
@@ -40,14 +40,14 @@ wait_scrape
 after="$(val 'sum(opsflow_http_requests_total{env="dev",route="/api/products"})')"
 echo "        /api/products requests: before=$before after=$after"
 check "request counter went up by >= 50" "[ $((after - before)) -ge 50 ]"
-check "app metrics carry team=sirius,env=dev" "[ \"\$(count 'opsflow_http_requests_total{team=\"sirius\",env=\"dev\"}')\" -ge 1 ]"
+check "app metrics carry team=ahnaf,env=dev" "[ \"\$(count 'opsflow_http_requests_total{team=\"ahnaf\",env=\"dev\"}')\" -ge 1 ]"
 
 step "4. Workload metrics with team/env labels"
 check "both DEV deployments have >= 1 available replica" \
   "[ \"\$(count 'kube_deployment_status_replicas_available{namespace=\"opsflow-dev\"} >= 1')\" -ge 2 ]"
 check "MySQL StatefulSet ready" "[ \"\$(val 'kube_statefulset_status_replicas_ready{namespace=\"opsflow-dev\"}')\" -ge 1 ]"
 check "pods exported with label_team/label_env" \
-  "[ \"\$(count 'kube_pod_labels{namespace=\"opsflow-dev\",label_team=\"sirius\",label_env=\"dev\"}')\" -ge 3 ]"
+  "[ \"\$(count 'kube_pod_labels{namespace=\"opsflow-dev\",label_team=\"ahnaf\",label_env=\"dev\"}')\" -ge 3 ]"
 check "node metrics present (node-exporter)" "[ \"\$(count 'node_memory_MemAvailable_bytes{env=\"dev\"}')\" -ge 1 ]"
 check "PROD node metrics present (prod-node)" "[ \"\$(count 'node_memory_MemAvailable_bytes{env=\"prod\"}')\" -ge 1 ]"
 check "PROD app metrics present (prod-backend)" "[ \"\$(count 'up{job=\"prod-backend\",env=\"prod\"} == 1')\" -ge 1 ]"

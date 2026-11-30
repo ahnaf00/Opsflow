@@ -3,13 +3,13 @@ kind: DaemonSet
 metadata:
   name: node-exporter
   namespace: opsflow-prod
-  labels: { app: node-exporter, team: sirius, env: prod }
+  labels: { app: node-exporter, team: ahnaf, env: prod }
 spec:
   selector:
     matchLabels: { app: node-exporter }
   template:
     metadata:
-      labels: { app: node-exporter, team: sirius, env: prod }
+      labels: { app: node-exporter, team: ahnaf, env: prod }
     spec:
       hostNetwork: true
       hostPID: true

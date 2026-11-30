@@ -4,7 +4,7 @@
 # - Ubuntu 22.04 LTS amd64, the same release as the DEV VM (A-02).
 # - Permissions come from the instance profile (iam.tf); no AWS keys are put on the node.
 # - Firewall: the node security group (security.tf). Login: SSH keys only, one per engineer (ssh-public-keys/).
-# - Costs money while it exists (t3a.medium about $0.90/day, 30 GB gp3 and the Elastic IP about $0.15/day):
+# - Costs money while it exists (c7i-flex.large about $2.60/day, 30 GB gp3 and the Elastic IP about $0.15/day):
 #   apply once, record it in docs/cost-record.md, stop or destroy only through the runbook.
 
 # Latest Ubuntu 22.04 image from Canonical. lifecycle.ignore_changes below keeps a newer image from replacing the node.
@@ -55,9 +55,12 @@ resource "aws_instance" "node" {
     node_name       = local.node_name
   })
 
-  # Standard credits: unlimited mode can add charges (Guidelines 4.3).
-  credit_specification {
-    cpu_credits = "standard"
+  # Burstable types only. Standard credits: unlimited mode can add charges (Guidelines 4.3).
+  dynamic "credit_specification" {
+    for_each = startswith(var.instance_type, "t") ? [1] : []
+    content {
+      cpu_credits = "standard"
+    }
   }
 
   # IMDSv2 only; hop limit 1 so pods cannot borrow the node's IAM role.
@@ -77,6 +80,13 @@ resource "aws_instance" "node" {
   }
 
   tags = { Name = local.node_name }
+
+  # The first-boot script downloads K3s, so the way out to the internet and the role must exist first.
+  depends_on = [
+    aws_route_table_association.public,
+    aws_vpc_security_group_egress_rule.node,
+    aws_iam_role_policy.ec2_access,
+  ]
 
   lifecycle {
     # A newer Ubuntu image or an edited first-boot script must not silently replace or restart PROD.

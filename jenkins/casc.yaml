@@ -1,5 +1,5 @@
 jenkins:
-  systemMessage: "Team Sirius DEV Jenkins (managed by JCasC, do not edit in UI)"
+  systemMessage: "Team Ahnaf DEV Jenkins (managed by JCasC, do not edit in UI)"
   numExecutors: 2
   securityRealm:
     local:
@@ -16,3 +16,57 @@ security:
 unclassified:
   location:
     url: "http://192.168.56.10:8080/"
+# Values come from files that provisioning/secrets.sh writes (never in Git). The IDs are used by the Jenkinsfile.
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "github-deploy-key"
+              description: "GitHub deploy key (read only)"
+              username: "git"
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/var/lib/jenkins/opsflow-secrets/github-deploy-key}"
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "prod-ssh"
+              description: "Jenkins key for the PROD node (DR-3)"
+              username: "ubuntu"
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/var/lib/jenkins/opsflow-secrets/prod-ssh}"
+          - usernamePassword:
+              scope: GLOBAL
+              id: "aws-ecr-push"
+              description: "IAM user nexora-ahnaf-ci (ECR push only)"
+              username: "${readFile:/var/lib/jenkins/opsflow-secrets/aws-ecr-push-id}"
+              password: "${readFile:/var/lib/jenkins/opsflow-secrets/aws-ecr-push-secret}"
+jobs:
+  - script: |
+      pipelineJob('opsflow') {
+        description('OpsFlow: main to DEV, then PROD after approval')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/2 * * * *') }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('git@github.com:ahnaf00/opsflow-pacractice.git')
+                  credentials('github-deploy-key')
+                }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

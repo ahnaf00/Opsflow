@@ -2,7 +2,7 @@
 # D4-01.4 One-time preparation of the PROD node. Run ON THE NODE: sudo bash scripts/prod/prepare-node.sh
 #  - jq (used by scripts/dev/persistence-test.sh)
 #  - a systemd timer that refreshes the ECR pull secret 2 minutes after boot and every 6 hours
-#  - the CloudWatch agent shipping the backend log to /nexora/sirius/backend (D4-03.1, cloudwatch-agent.sh)
+#  - the CloudWatch agent shipping the backend log to /nexora/ahnaf/backend (D4-03.1, cloudwatch-agent.sh)
 #  - a systemd timer that backs MySQL up to S3 every hour (D5-03.2, DR-5, mysql-backup.sh)
 # Safe to re-run. After a rebuild of the node (Day 5), run it again (runbook).
 set -euo pipefail

@@ -2,22 +2,21 @@
 #   cp terraform.tfvars.example terraform.tfvars
 
 # Engineer responsible for the resources (Owner tag).
-owner = "firstname.lastname"
+owner = "ahnaf.anan"
 
-# Office public IP as a single /32. Find it on an office machine with:
+# Your own public IP as a single /32 (scripts/practice/up.sh fills it in on every run):
 #   curl -s https://checkip.amazonaws.com
-# Record it in docs/assumptions-log.md (A-06); re-apply if it changes.
 admin_cidrs = ["203.0.113.10/32"]
 
 # Defaults that normally stay as they are (see variables.tf):
-# region             = "us-east-2"
-# aws_profile        = "nexora"
+# region             = "ap-southeast-2"
+# aws_profile        = "personal"
 # vpc_cidr           = "10.15.0.0/16"
 # public_subnet_cidr = "10.15.1.0/24"
-# availability_zone  = "us-east-2a"
+# availability_zone  = "ap-southeast-2a"
 # app_port           = 30080
-# monitoring_ports   = [9100]
+# monitoring_ports   = [9100, 30081]
 # log_retention_days = 3
 
-# Optional: alarm e-mails (SNS nexora-sirius-alerts). Confirm the link AWS sends.
+# Optional: alarm e-mails (SNS nexora-ahnaf-alerts). Confirm the link AWS sends.
 # alert_email = "firstname.lastname@example.com"

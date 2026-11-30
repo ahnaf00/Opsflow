@@ -2,11 +2,11 @@
 # D4-01 / D4-02 Deploy OpsFlow to PROD (namespace opsflow-prod) with an image tag that is already in ECR.
 # Runs ON THE PROD NODE, from the copied repo folder:  cd ~/opsflow && bash scripts/prod/deploy.sh <image-tag>
 # Called by hand for the first deploy (D4-01) and by the Jenkins promotion stage over SSH (D4-02).
-# Deploys backend + frontend only (images from ECR). MySQL must already be running (set up by hand).
+# Deploys backend + frontend only (images from ECR). MySQL must already be running (scripts/prod/bootstrap-node.sh, run from the laptop after terraform apply).
 set -euo pipefail
 TAG="${1:?usage: deploy.sh <image-tag>  e.g. 1.0.0-26f6edc}"
 NS=opsflow-prod
-REGION="${AWS_REGION:-us-east-2}"
+REGION="${AWS_REGION:-ap-southeast-2}"
 export KUBECONFIG="${KUBECONFIG:-/home/ubuntu/.kube/config}"
 cd "$(dirname "$0")/../.."
 
@@ -17,11 +17,11 @@ REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 IMDS_TOKEN=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
 PUBLIC_IP=$(curl -fsS -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
 
-# MySQL is managed by hand: refuse to deploy if it is not there and ready
+# MySQL is not deployed here: refuse to deploy if it is not there and ready
 kubectl -n "$NS" get secret mysql-credentials >/dev/null 2>&1 \
-  || { echo "ERROR: secret mysql-credentials missing in $NS. Set up MySQL by hand first (runbook)."; exit 1; }
+  || { echo "ERROR: secret mysql-credentials missing in $NS. Run scripts/prod/bootstrap-node.sh from the laptop first."; exit 1; }
 kubectl -n "$NS" rollout status statefulset/mysql --timeout=60s \
-  || { echo "ERROR: statefulset/mysql not ready in $NS. Set up MySQL by hand first (runbook)."; exit 1; }
+  || { echo "ERROR: statefulset/mysql not ready in $NS. Run scripts/prod/bootstrap-node.sh from the laptop first."; exit 1; }
 
 kubectl apply -f k8s/prod/namespace.yaml
 NS="$NS" AWS_REGION="$REGION" bash scripts/prod/ecr-pull-secret.sh

@@ -11,7 +11,7 @@ kind: Service
 metadata:
   name: mysql
   namespace: opsflow-dev
-  labels: { app: opsflow-mysql, team: sirius, env: dev }
+  labels: { app: opsflow-mysql, team: ahnaf, env: dev }
 spec:
   clusterIP: None          # headless: stable DNS name mysql.opsflow-dev.svc, ClusterIP only
   selector: { app: opsflow-mysql }
@@ -23,7 +23,7 @@ kind: StatefulSet
 metadata:
   name: mysql
   namespace: opsflow-dev
-  labels: { app: opsflow-mysql, team: sirius, env: dev }
+  labels: { app: opsflow-mysql, team: ahnaf, env: dev }
 spec:
   serviceName: mysql
   replicas: 1
@@ -31,7 +31,7 @@ spec:
     matchLabels: { app: opsflow-mysql }
   template:
     metadata:
-      labels: { app: opsflow-mysql, team: sirius, env: dev }
+      labels: { app: opsflow-mysql, team: ahnaf, env: dev }
     spec:
       terminationGracePeriodSeconds: 60
       containers:
@@ -76,7 +76,7 @@ spec:
   volumeClaimTemplates:
     - metadata:
         name: data
-        labels: { app: opsflow-mysql, team: sirius, env: dev }
+        labels: { app: opsflow-mysql, team: ahnaf, env: dev }
       spec:
         accessModes: ["ReadWriteOnce"]
         storageClassName: local-path     # K3s built-in provisioner (see DR-1)

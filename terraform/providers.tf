@@ -1,6 +1,6 @@
 # D3-03.1 AWS provider (AWS Usage Guidelines 6.2).
 # Credentials come only from each engineer's own CLI profile on their workstation
-# (aws configure --profile nexora). No keys in this repository.
+# (aws configure --profile personal). No keys in this repository.
 provider "aws" {
   region  = var.region
   profile = var.aws_profile

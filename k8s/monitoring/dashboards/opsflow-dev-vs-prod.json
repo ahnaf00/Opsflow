@@ -1,9 +1,9 @@
 {
-  "uid": "sirius-opsflow",
-  "title": "Nexora OpsFlow – Team Sirius",
+  "uid": "ahnaf-opsflow",
+  "title": "Nexora OpsFlow – Team Ahnaf",
   "description": "DEV vs PROD from real Prometheus data (D5-01.1). Dashboard as code: k8s/monitoring/dashboards/.",
   "tags": [
-    "team:sirius",
+    "team:ahnaf",
     "opsflow",
     "dev-vs-prod"
   ],

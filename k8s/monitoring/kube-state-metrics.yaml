@@ -3,14 +3,14 @@ kind: Deployment
 metadata:
   name: kube-state-metrics
   namespace: monitoring
-  labels: { app: kube-state-metrics, team: sirius, env: dev }
+  labels: { app: kube-state-metrics, team: ahnaf, env: dev }
 spec:
   replicas: 1
   selector:
     matchLabels: { app: kube-state-metrics }
   template:
     metadata:
-      labels: { app: kube-state-metrics, team: sirius, env: dev }
+      labels: { app: kube-state-metrics, team: ahnaf, env: dev }
     spec:
       serviceAccountName: kube-state-metrics
       securityContext:
@@ -48,7 +48,7 @@ kind: Service
 metadata:
   name: kube-state-metrics
   namespace: monitoring
-  labels: { app: kube-state-metrics, team: sirius, env: dev }
+  labels: { app: kube-state-metrics, team: ahnaf, env: dev }
 spec:
   type: ClusterIP
   selector: { app: kube-state-metrics }

@@ -25,7 +25,7 @@ tests:
       - eval_time: 10m
         alertname: ProdHighErrorRate
         exp_alerts:
-          - exp_labels: {severity: critical, team: sirius, env: prod}
+          - exp_labels: {severity: critical, team: ahnaf, env: prod}
             exp_annotations:
               summary: "PROD is failing more than 5% of requests"
               description: "More than 5 in 100 PROD requests returned a server error (5xx) for 5 minutes, with real traffic (more than 3 requests a minute)."

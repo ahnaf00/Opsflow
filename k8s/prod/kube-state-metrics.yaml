@@ -6,14 +6,14 @@ kind: ServiceAccount
 metadata:
   name: kube-state-metrics
   namespace: opsflow-prod
-  labels: { app: kube-state-metrics, team: sirius, env: prod }
+  labels: { app: kube-state-metrics, team: ahnaf, env: prod }
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: kube-state-metrics
   namespace: opsflow-prod
-  labels: { app: kube-state-metrics, team: sirius, env: prod }
+  labels: { app: kube-state-metrics, team: ahnaf, env: prod }
 rules:
   - apiGroups: [""]
     resources: [pods]
@@ -27,7 +27,7 @@ kind: RoleBinding
 metadata:
   name: kube-state-metrics
   namespace: opsflow-prod
-  labels: { app: kube-state-metrics, team: sirius, env: prod }
+  labels: { app: kube-state-metrics, team: ahnaf, env: prod }
 roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: kube-state-metrics }
 subjects:
   - { kind: ServiceAccount, name: kube-state-metrics, namespace: opsflow-prod }
@@ -37,14 +37,14 @@ kind: Deployment
 metadata:
   name: kube-state-metrics
   namespace: opsflow-prod
-  labels: { app: kube-state-metrics, team: sirius, env: prod }
+  labels: { app: kube-state-metrics, team: ahnaf, env: prod }
 spec:
   replicas: 1
   selector:
     matchLabels: { app: kube-state-metrics }
   template:
     metadata:
-      labels: { app: kube-state-metrics, team: sirius, env: prod }
+      labels: { app: kube-state-metrics, team: ahnaf, env: prod }
     spec:
       serviceAccountName: kube-state-metrics
       securityContext:
@@ -83,7 +83,7 @@ kind: Service
 metadata:
   name: kube-state-metrics
   namespace: opsflow-prod
-  labels: { app: kube-state-metrics, team: sirius, env: prod }
+  labels: { app: kube-state-metrics, team: ahnaf, env: prod }
 spec:
   type: NodePort
   selector: { app: kube-state-metrics }

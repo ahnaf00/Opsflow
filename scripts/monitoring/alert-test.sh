@@ -9,7 +9,7 @@ AM=http://127.0.0.1:30093
 DEV_NODE=opsflow-dev
 DEV_API=https://127.0.0.1:6443
 cd "$(dirname "$0")/../.."
-PROD_IP="${PROD_IP:-$(grep -oE '[0-9]+(\.[0-9]+){3}:30080' k8s/monitoring/prometheus.yml | head -1 | cut -d: -f1)}"
+PROD_IP="${PROD_IP:-$(cat /etc/opsflow/prod-host 2>/dev/null || true)}"   # written by scripts/practice/sync.sh
 
 utc()   { date -u +%H:%M:%S; }
 local_t(){ TZ=Asia/Dhaka date +%H:%M:%S; }

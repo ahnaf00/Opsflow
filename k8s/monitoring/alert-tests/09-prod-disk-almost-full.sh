@@ -14,9 +14,9 @@ evaluation_interval: 30s
 tests:
   - interval: 30s
     input_series:
-      - series: 'node_filesystem_avail_bytes{job="prod-node", instance="3.18.216.35:9100", env="prod", team="sirius", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
+      - series: 'node_filesystem_avail_bytes{job="prod-node", instance="PROD_HOST:9100", env="prod", team="ahnaf", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
         values: '10x30'
-      - series: 'node_filesystem_size_bytes{job="prod-node", instance="3.18.216.35:9100", env="prod", team="sirius", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
+      - series: 'node_filesystem_size_bytes{job="prod-node", instance="PROD_HOST:9100", env="prod", team="ahnaf", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
         values: '100x30'
     alert_rule_test:
       - eval_time: 5m
@@ -25,15 +25,15 @@ tests:
       - eval_time: 12m
         alertname: ProdDiskAlmostFull
         exp_alerts:
-          - exp_labels: {severity: warning, team: sirius, env: prod, job: prod-node, instance: "3.18.216.35:9100", node: opsflow-prod, device: /dev/root, fstype: ext4, mountpoint: /}
+          - exp_labels: {severity: warning, team: ahnaf, env: prod, job: prod-node, instance: "PROD_HOST:9100", node: opsflow-prod, device: /dev/root, fstype: ext4, mountpoint: /}
             exp_annotations:
               summary: "PROD disk is more than 85% full"
               description: "The PROD server root disk is 90% full. MySQL and logs stop working if it fills up."
   - interval: 30s
     input_series:
-      - series: 'node_filesystem_avail_bytes{job="prod-node", instance="3.18.216.35:9100", env="prod", team="sirius", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
+      - series: 'node_filesystem_avail_bytes{job="prod-node", instance="PROD_HOST:9100", env="prod", team="ahnaf", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
         values: '50x30'
-      - series: 'node_filesystem_size_bytes{job="prod-node", instance="3.18.216.35:9100", env="prod", team="sirius", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
+      - series: 'node_filesystem_size_bytes{job="prod-node", instance="PROD_HOST:9100", env="prod", team="ahnaf", node="opsflow-prod", device="/dev/root", fstype="ext4", mountpoint="/"}'
         values: '100x30'
     alert_rule_test:
       - eval_time: 12m

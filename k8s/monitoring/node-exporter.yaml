@@ -3,13 +3,13 @@ kind: DaemonSet
 metadata:
   name: node-exporter
   namespace: monitoring
-  labels: { app: node-exporter, team: sirius, env: dev }
+  labels: { app: node-exporter, team: ahnaf, env: dev }
 spec:
   selector:
     matchLabels: { app: node-exporter }
   template:
     metadata:
-      labels: { app: node-exporter, team: sirius, env: dev }
+      labels: { app: node-exporter, team: ahnaf, env: dev }
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -55,7 +55,7 @@ kind: Service
 metadata:
   name: node-exporter
   namespace: monitoring
-  labels: { app: node-exporter, team: sirius, env: dev }
+  labels: { app: node-exporter, team: ahnaf, env: dev }
 spec:
   type: ClusterIP
   selector: { app: node-exporter }

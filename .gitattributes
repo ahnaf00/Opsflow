@@ -8,3 +8,14 @@ k8s/dev/frontend.yaml eol=lf
 k8s/dev/kustomization.yaml eol=lf
 k8s/dev/namespace.yaml eol=lf
 k8s/monitoring/** text eol=lf
+
+# Read by Linux (VM, PROD node, Jenkins): always LF, also when edited on Windows
+*.tftpl text eol=lf
+*.sql text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.pub text eol=lf
+*.template text eol=lf
+jenkins/** text eol=lf
+k8s/** text eol=lf

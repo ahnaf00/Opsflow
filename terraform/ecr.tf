@@ -1,13 +1,13 @@
 # D3-05.1 Amazon ECR: one private repository per OpsFlow image (Handbook 8.2 D3-05, Appendix A; Guidelines 5.1).
 #
-#   opsflow-sirius-backend   opsflow-sirius-frontend      (names from local.ecr_repositories, shared with iam.tf)
+#   opsflow-ahnaf-backend   opsflow-ahnaf-frontend      (names from local.ecr_repositories, shared with iam.tf)
 #
 # - Immutable tags: a pushed tag (the short commit ID) can never point to a different image, so the image tested
 #   in DEV is exactly the image released to PROD (build once, promote everywhere, Handbook 3.4).
 # - Basic scan on push (free), on top of the Trivy gate in the pipeline.
 # - Lifecycle policy keeps storage, and cost, small (Guidelines 7.5).
 # - force_delete lets terraform destroy remove the repositories with their images at clean-up (Guidelines 11.2).
-# Who may use them: Jenkins pushes as nexora-sirius-ci (ci-user.tf); the PROD node pulls with its role (iam.tf).
+# Who may use them: Jenkins pushes as nexora-ahnaf-ci (ci-user.tf); the PROD node pulls with its role (iam.tf).
 
 resource "aws_ecr_repository" "app" {
   for_each = toset(local.ecr_repositories)

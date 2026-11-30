@@ -3,14 +3,14 @@ kind: Deployment
 metadata:
   name: alertmanager
   namespace: monitoring
-  labels: { app: alertmanager, team: sirius, env: dev }
+  labels: { app: alertmanager, team: ahnaf, env: dev }
 spec:
   replicas: 1
   selector:
     matchLabels: { app: alertmanager }
   template:
     metadata:
-      labels: { app: alertmanager, team: sirius, env: dev }
+      labels: { app: alertmanager, team: ahnaf, env: dev }
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -55,7 +55,7 @@ kind: Service
 metadata:
   name: alertmanager
   namespace: monitoring
-  labels: { app: alertmanager, team: sirius, env: dev }
+  labels: { app: alertmanager, team: ahnaf, env: dev }
 spec:
   type: NodePort
   selector: { app: alertmanager }

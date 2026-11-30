@@ -6,7 +6,7 @@ kind: Service
 metadata:
   name: opsflow-frontend-nodeport
   namespace: opsflow-prod
-  labels: { app: opsflow-frontend, team: sirius, env: prod }
+  labels: { app: opsflow-frontend, team: ahnaf, env: prod }
 spec:
   type: NodePort
   selector: { app: opsflow-frontend }

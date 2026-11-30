@@ -4,4 +4,4 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: opsflow-dev
-  labels: { team: sirius, env: dev }
+  labels: { team: ahnaf, env: dev }

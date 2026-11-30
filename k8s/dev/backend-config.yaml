@@ -7,7 +7,7 @@ kind: ConfigMap
 metadata:
   name: opsflow-backend-config
   namespace: opsflow-dev
-  labels: { app: opsflow-backend, team: sirius, env: dev }
+  labels: { app: opsflow-backend, team: ahnaf, env: dev }
 data:
   NODE_ENV: production
   PORT: "8080"

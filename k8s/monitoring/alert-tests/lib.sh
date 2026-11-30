@@ -10,6 +10,7 @@
 #                  rule file against made-up PROD data and checks the alert fires, with the exact labels and text.
 set -uo pipefail
 
+PROD_IP="${PROD_HOST:-$(cat /etc/opsflow/prod-host 2>/dev/null || echo 127.0.0.1)}"   # written by scripts/practice/sync.sh
 PROM="${PROM:-http://127.0.0.1:30090}"
 export KUBECONFIG="${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
 TEST_NAME="$(basename "$0" .sh)"
@@ -58,7 +59,7 @@ unit_test() {
   local name=$1 file=$2 dir=/prometheus/alert-unit-tests rc
   rule_exists "$name"
   step "Unit test for $name (promtool, deployed rules, made-up PROD data; PROD is not touched)"
-  kubectl -n monitoring exec -i deploy/prometheus -- sh -c "mkdir -p $dir && cat > $dir/$TEST_NAME.yml" < "$file"
+  kubectl -n monitoring exec -i deploy/prometheus -- sh -c "mkdir -p $dir && cat > $dir/$TEST_NAME.yml" < <(sed "s/PROD_HOST/$PROD_IP/g" "$file")
   kubectl -n monitoring exec deploy/prometheus -- promtool test rules "$dir/$TEST_NAME.yml"; rc=$?
   kubectl -n monitoring exec deploy/prometheus -- rm -f "$dir/$TEST_NAME.yml" >/dev/null 2>&1 || true
   echo

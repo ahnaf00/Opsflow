@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # D4-01.4 Refresh the ECR image pull secret in the PROD namespace. Runs ON THE PROD NODE.
-# AWS access comes from the instance role (nexora-sirius-ec2): no keys on the node.
+# AWS access comes from the instance role (nexora-ahnaf-ec2): no keys on the node.
 # The ECR login token lasts 12 hours, so this runs before every deploy and every 6 h
 # from a systemd timer (scripts/prod/prepare-node.sh).
 set -euo pipefail
 NS="${NS:-opsflow-prod}"
-REGION="${AWS_REGION:-us-east-2}"
+REGION="${AWS_REGION:-ap-southeast-2}"
 export KUBECONFIG="${KUBECONFIG:-/home/ubuntu/.kube/config}"
 
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)

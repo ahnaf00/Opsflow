@@ -5,7 +5,7 @@ kind: Service
 metadata:
   name: opsflow-backend
   namespace: opsflow-prod
-  labels: { app: opsflow-backend, team: sirius, env: prod }
+  labels: { app: opsflow-backend, team: ahnaf, env: prod }
 spec:
   type: ClusterIP
   selector: { app: opsflow-backend }
@@ -17,7 +17,7 @@ kind: Deployment
 metadata:
   name: opsflow-backend
   namespace: opsflow-prod
-  labels: { app: opsflow-backend, team: sirius, env: prod }
+  labels: { app: opsflow-backend, team: ahnaf, env: prod }
 spec:
   replicas: 2
   revisionHistoryLimit: 5
@@ -28,7 +28,7 @@ spec:
     rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
   template:
     metadata:
-      labels: { app: opsflow-backend, team: sirius, env: prod }
+      labels: { app: opsflow-backend, team: ahnaf, env: prod }
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
@@ -39,7 +39,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: backend
-          image: ECR_REGISTRY/opsflow-sirius-backend:IMAGE_TAG
+          image: ECR_REGISTRY/opsflow-ahnaf-backend:IMAGE_TAG
           imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 8080 }

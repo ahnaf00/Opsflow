@@ -25,18 +25,31 @@ hostnamectl set-hostname ${node_name}
 
 # ---- 2. Packages and AWS CLI v2 (used later to log in to ECR with the instance role) ---------------------
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install -y curl unzip ca-certificates
+# Attaching the Elastic IP can cut a running download, so every network step is retried.
+retry() {
+  local n
+  for n in 1 2 3 4 5 6; do
+    "$@" && return 0
+    echo "retry $n failed: $*"
+    sleep 10
+  done
+  return 1
+}
+APT="apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=5"
+retry $APT update -y
+retry $APT install -y curl unzip ca-certificates jq
 if ! command -v aws >/dev/null 2>&1; then
-  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
-  unzip -q /tmp/awscliv2.zip -d /tmp
+  retry curl -fsSL --connect-timeout 20 "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -qo /tmp/awscliv2.zip -d /tmp
   /tmp/aws/install
   rm -rf /tmp/aws /tmp/awscliv2.zip
 fi
 
 # ---- 3. K3s, same pinned version as DEV, started on every boot (Handbook 8.2 D3-04) ----------------------
 if ! command -v k3s >/dev/null 2>&1; then
-  curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${k3s_version}" sh -s - \
+  retry curl -fsSL --connect-timeout 20 https://get.k3s.io -o /tmp/k3s-install.sh
+  export INSTALL_K3S_VERSION="${k3s_version}"
+  retry sh /tmp/k3s-install.sh \
     --node-name "${node_name}" \
     --write-kubeconfig-mode 600 \
     --tls-san 127.0.0.1

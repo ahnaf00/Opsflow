@@ -2,4 +2,4 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: monitoring
-  labels: { app: monitoring, team: sirius, env: dev }
+  labels: { app: monitoring, team: ahnaf, env: dev }

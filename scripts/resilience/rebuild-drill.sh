@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # D5-04.2 Timed PROD rebuild drill: worst-case RTO and RPO, when the PROD instance and its disk are lost.
-# Runs on the LAPTOP (Git Bash) in the repo folder, from the office network, with AWS profile nexora and
+# Runs on the LAPTOP (Git Bash) in the repo folder, from the office network, with AWS profile personal and
 # terraform/terraform.tfvars (owner, admin_cidrs) filled in:
 #   bash scripts/resilience/rebuild-drill.sh --check            # only check access, change nothing (run this first)
 #   bash scripts/resilience/rebuild-drill.sh                    # the drill; release tag read from PROD
 #   IMAGE_TAG=1.0.0-34de97b bash scripts/resilience/rebuild-drill.sh
 # Results go to docs/rebuild-drill-result.md (commit it) and the full log to rebuild-drill-<time>.log.
 #
-# PROD is only read, never changed. A second node (terraform/drill.tf, Name nexora-sirius-prod-drill) is built
+# PROD is only read, never changed. A second node (terraform/drill.tf, Name nexora-ahnaf-prod-drill) is built
 # by the same Terraform and rebuilt with the runbook steps: node preparation, MySQL, restore of the newest S3
 # backup, deploy of the release from ECR. The clock runs from "disaster declared" until /health/ready answers
 # 200 on the new node. The node is then destroyed, also when a step fails (KEEP=1 keeps it; destroy by hand:
@@ -16,10 +16,10 @@
 # Not timed, because the drill leaves PROD's Elastic IP on PROD: moving the EIP (a real rebuild uses
 # terraform apply -replace=aws_instance.node, which keeps it), the Jenkins known_hosts reset (runbook 7)
 # and Prometheus scraping again. The drill node gets no hourly backup timer (SKIP_BACKUP_TIMER=1), so it never
-# writes to the backup bucket. Cost: one t3a.medium for about 30 min, a few cents; add it to the cost record.
+# writes to the backup bucket. Cost: one c7i-flex.large for about 30 min, a few cents; add it to the cost record.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-SSH_KEY="${SSH_KEY:-$HOME/.ssh/nexora-sirius-prod}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/opsflow-practice}"
 TF="terraform -chdir=terraform"
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 LOG="./rebuild-drill-${STAMP}.log"          # *.log is git-ignored; keep it with the record
@@ -59,9 +59,9 @@ pf() { if [ "$2" = ok ]; then printf '  OK    %s\n' "$1"; else printf '  FAIL  %
 echo "== Preflight $(date -u +%H:%M:%S) UTC"
 for t in terraform aws ssh curl tar; do pf "tool $t" "$(command -v $t >/dev/null && echo ok || echo 'not installed')"; done
 pf "terraform/terraform.tfvars" "$([ -f terraform/terraform.tfvars ] && echo ok || echo 'missing: copy terraform.tfvars.example and fill in owner, admin_cidrs')"
-pf "AWS profile nexora" "$(aws sts get-caller-identity --profile nexora --query Arn --output text >/dev/null 2>&1 && echo ok || echo 'aws configure --profile nexora (region us-east-2)')"
+pf "AWS profile personal" "$(aws sts get-caller-identity --profile personal --query Arn --output text >/dev/null 2>&1 && echo ok || echo 'aws configure --profile personal (region ap-southeast-2)')"
 MYIP=$(curl -s --max-time 5 https://checkip.amazonaws.com | tr -d '\r\n' || true)
-pf "office network ($MYIP)" "$([ "$MYIP" = 119.148.18.62 ] && echo ok || echo 'PROD and the drill node accept 119.148.18.62/32 only')"
+pf "office network ($MYIP)" "$(grep -q "\"$MYIP/32\"" terraform/terraform.tfvars && echo ok || echo 'not in admin_cidrs: run scripts/practice/up.sh')"
 pf "SSH key $SSH_KEY" "$([ -f "$SSH_KEY" ] && echo ok || echo 'missing: your key from terraform/ssh-public-keys/')"
 [ "$PF_FAIL" = 0 ] || { echo "Preflight failed: fix the FAIL lines above. Nothing was created."; exit 1; }
 $TF init -input=false >/dev/null || { echo "terraform init failed (state bucket access?)"; exit 1; }
@@ -124,7 +124,7 @@ mark "6 Restore the newest S3 backup into mysql-0"
 OUT=$(drill 'bash -s' <<'REMOTE'
 set -euo pipefail
 export KUBECONFIG=$HOME/.kube/config
-B=nexora-sirius-backup-0408; R=us-east-2; T=$(mktemp -d)
+B=opsflow-ahnaf-backup-1130; R=ap-southeast-2; T=$(mktemp -d)
 aws s3 cp "s3://$B/opsflow/latest.json" "$T/latest.json" --region $R --only-show-errors
 KEY=$(jq -r .key "$T/latest.json")
 aws s3 cp "s3://$B/$KEY" "$T/dump.sql.gz" --region $R --only-show-errors

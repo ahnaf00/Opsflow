@@ -7,7 +7,7 @@ kind: Service
 metadata:
   name: opsflow-backend
   namespace: opsflow-dev
-  labels: { app: opsflow-backend, team: sirius, env: dev }
+  labels: { app: opsflow-backend, team: ahnaf, env: dev }
 spec:
   type: ClusterIP
   selector: { app: opsflow-backend }
@@ -19,7 +19,7 @@ kind: Deployment
 metadata:
   name: opsflow-backend
   namespace: opsflow-dev
-  labels: { app: opsflow-backend, team: sirius, env: dev }
+  labels: { app: opsflow-backend, team: ahnaf, env: dev }
 spec:
   replicas: 1
   revisionHistoryLimit: 5
@@ -30,7 +30,7 @@ spec:
     rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
   template:
     metadata:
-      labels: { app: opsflow-backend, team: sirius, env: dev }
+      labels: { app: opsflow-backend, team: ahnaf, env: dev }
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30

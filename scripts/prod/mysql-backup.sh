@@ -11,8 +11,8 @@
 set -euo pipefail
 NS="${NS:-opsflow-prod}"
 POD="${POD:-mysql-0}"
-REGION="${AWS_REGION:-us-east-2}"
-BUCKET="${BACKUP_BUCKET:-nexora-sirius-backup-0408}"
+REGION="${AWS_REGION:-ap-southeast-2}"
+BUCKET="${BACKUP_BUCKET:-opsflow-ahnaf-backup-1130}"
 export KUBECONFIG="${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
 
 TS=$(date -u +%Y%m%dT%H%M%SZ)

@@ -14,7 +14,7 @@ evaluation_interval: 30s
 tests:
   - interval: 30s
     input_series:
-      - series: 'up{job="prod-node", instance="3.18.216.35:9100", env="prod", team="sirius", node="opsflow-prod"}'
+      - series: 'up{job="prod-node", instance="PROD_HOST:9100", env="prod", team="ahnaf", node="opsflow-prod"}'
         values: '1 1 0x12'
     alert_rule_test:
       - eval_time: 30s
@@ -23,9 +23,9 @@ tests:
       - eval_time: 4m
         alertname: ProdNodeDown
         exp_alerts:
-          - exp_labels: {severity: critical, team: sirius, env: prod, job: prod-node, instance: "3.18.216.35:9100", node: opsflow-prod}
+          - exp_labels: {severity: critical, team: ahnaf, env: prod, job: prod-node, instance: "PROD_HOST:9100", node: opsflow-prod}
             exp_annotations:
               summary: "PROD node is unreachable"
-              description: "node-exporter on 3.18.216.35:9100 has not answered for 2 minutes (node down, security group, or not on the office network)."
+              description: "node-exporter on PROD_HOST:9100 has not answered for 2 minutes (node down, security group, or not on the office network)."
 YAML
 unit_test ProdNodeDown "$TMP"

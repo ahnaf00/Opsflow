@@ -20,7 +20,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: $POD
-  labels: { app: $POD, team: sirius, env: dev, purpose: alert-test }
+  labels: { app: $POD, team: ahnaf, env: dev, purpose: alert-test }
 spec:
   restartPolicy: Always
   securityContext: { runAsNonRoot: true, runAsUser: 65534, seccompProfile: { type: RuntimeDefault } }

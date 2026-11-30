@@ -1,7 +1,7 @@
 # D4-02.4 Release digest check: the image running in DEV is the image in ECR is the image running in PROD.
 # Build once, promote everywhere (Handbook 3.4, DR-2). Run on the LAPTOP from the repo folder, on the office network:
 #   powershell -ExecutionPolicy Bypass -File scripts\release\digest-check.ps1 -Tag 1.0.0-abc1234 -Release v1.0.0
-# Needs: AWS CLI profile "nexora", terraform outputs, the DEV VM running (vagrant), your PROD SSH key.
+# Needs: AWS CLI profile "personal", terraform outputs, the DEV VM running (vagrant), your PROD SSH key.
 #
 # What is compared, per image (backend, frontend):
 #   1. Config digest (= image ID): DEV K3s image ID  ==  ECR manifest config digest  ==  PROD K3s image ID.
@@ -13,9 +13,9 @@
 param(
   [Parameter(Mandatory = $true)][string]$Tag,
   [string]$Release = "v1.0.0",
-  [string]$AwsProfile = "nexora",
-  [string]$Region = "us-east-2",
-  [string]$KeyPath = "$HOME\.ssh\nexora-sirius-prod"
+  [string]$AwsProfile = "personal",
+  [string]$Region = "ap-southeast-2",
+  [string]$KeyPath = "$HOME\.ssh\opsflow-practice"
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Resolve-Path "$PSScriptRoot\..\..")
@@ -47,7 +47,7 @@ function Get-ImageId([string]$List, [string]$Repo, [string]$T) {
 
 $rows = @(); $ok = $true
 foreach ($comp in "backend", "frontend") {
-  $repo = "opsflow-sirius-$comp"
+  $repo = "opsflow-ahnaf-$comp"
   $ecrDigest = Invoke-Native { aws ecr describe-images --repository-name $repo --image-ids imageTag=$Tag --query "imageDetails[0].imageDigest" --output text --profile $AwsProfile --region $Region } "ECR describe-images $repo"
   $manifest  = Invoke-Native { aws ecr batch-get-image --repository-name $repo --image-ids imageTag=$Tag --query "images[0].imageManifest" --output text --profile $AwsProfile --region $Region } "ECR batch-get-image $repo" | ConvertFrom-Json
   if ($manifest.config) { $ecrConfig = $manifest.config.digest } else { $ecrConfig = "(manifest is an index: check by hand)" }

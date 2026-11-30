@@ -14,10 +14,10 @@ PROM=http://127.0.0.1:30090
 GRAFANA=http://127.0.0.1:30300
 DEV_APP=http://127.0.0.1:30080
 DASH_FILE=k8s/monitoring/dashboards/opsflow-dev-vs-prod.json
-DASH_UID=sirius-opsflow
-OFFICE_IP=119.148.18.62
+DASH_UID=ahnaf-opsflow
+OFFICE_IP="${OFFICE_IP:-$(cat /etc/opsflow/admin-ip 2>/dev/null || true)}"   # the /32 PROD accepts
 EXPECTED_JOBS="prometheus opsflow-backend kubernetes-apiservers kubernetes-nodes kubernetes-cadvisor kube-state-metrics node-exporter prod-node prod-backend prod-kube-state-metrics"
-PROD_IP="${PROD_IP:-$(grep -oE '[0-9]+(\.[0-9]+){3}:30081' k8s/monitoring/prometheus.yml | head -1 | cut -d: -f1)}"
+PROD_IP="${PROD_IP:-$(cat /etc/opsflow/prod-host 2>/dev/null || true)}"   # written by scripts/practice/sync.sh
 
 DEPLOY=false; TRAFFIC=true; REQUESTS=100
 while [ $# -gt 0 ]; do
@@ -44,7 +44,7 @@ step "0. Pre-checks"
 for bin in kubectl curl jq; do
   check "$bin installed" "command -v $bin >/dev/null"
 done
-check "PROD IP found in k8s/monitoring/prometheus.yml ($PROD_IP)" "[ -n \"$PROD_IP\" ]"
+check "PROD IP found in /etc/opsflow/prod-host ($PROD_IP)" "[ -n \"$PROD_IP\" ]"
 egress="$(curl -fsS --max-time 10 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]')"
 if [ "$egress" = "$OFFICE_IP" ]; then
   ok "egress IP is the office /32 ($egress)"
@@ -74,8 +74,8 @@ for job in $EXPECTED_JOBS; do
   check "job $job up" "[ \"\$(echo \"\$targets\" | jq -r --arg j $job '[.data.activeTargets[] | select(.labels.job==\$j and .health==\"up\")] | length')\" -ge 1 ]"
 done
 check "no target down" "[ \"\$(echo \"\$targets\" | jq '[.data.activeTargets[] | select(.health!=\"up\")] | length')\" -eq 0 ]"
-check "every target has team=sirius and env" \
-  "[ \"\$(echo \"\$targets\" | jq '[.data.activeTargets[] | select(.labels.team!=\"sirius\" or .labels.env==null)] | length')\" -eq 0 ]"
+check "every target has team=ahnaf and env" \
+  "[ \"\$(echo \"\$targets\" | jq '[.data.activeTargets[] | select(.labels.team!=\"ahnaf\" or .labels.env==null)] | length')\" -eq 0 ]"
 
 step "4. Labelled metrics for DEV and PROD"
 restarts='sum by (env) (kube_pod_container_status_restarts_total{namespace=~"opsflow-(dev|prod)"})'
@@ -85,9 +85,9 @@ check "pod restarts reported for dev and prod" "[ \"\$(envs '$restarts')\" = 'de
 check "available replicas reported for dev and prod" \
   "[ \"\$(envs 'kube_deployment_status_replicas_available{namespace=~\"opsflow-(dev|prod)\"}')\" = 'dev,prod' ]"
 check "node memory reported for dev and prod" "[ \"\$(envs 'node_memory_MemAvailable_bytes')\" = 'dev,prod' ]"
-check "app request counter reported for dev and prod" "[ \"\$(envs 'opsflow_http_requests_total{team=\"sirius\"}')\" = 'dev,prod' ]"
-check "PROD pods carry label_team=sirius, label_env=prod" \
-  "[ \"\$(q 'kube_pod_labels{namespace=\"opsflow-prod\",label_team=\"sirius\",label_env=\"prod\"}' | jq '.data.result | length')\" -ge 1 ]"
+check "app request counter reported for dev and prod" "[ \"\$(envs 'opsflow_http_requests_total{team=\"ahnaf\"}')\" = 'dev,prod' ]"
+check "PROD pods carry label_team=ahnaf, label_env=prod" \
+  "[ \"\$(q 'kube_pod_labels{namespace=\"opsflow-prod\",label_team=\"ahnaf\",label_env=\"prod\"}' | jq '.data.result | length')\" -ge 1 ]"
 
 if $TRAFFIC; then
   step "5. Test traffic: $REQUESTS requests to /api/products in DEV and in PROD"

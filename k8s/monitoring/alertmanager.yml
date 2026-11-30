@@ -15,5 +15,5 @@ route:
 receivers:
   - name: email
     email_configs:
-      - to: team-sirius@opsflow.local
+      - to: team-ahnaf@opsflow.local
         send_resolved: true

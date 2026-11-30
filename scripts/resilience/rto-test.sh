@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # D5-04.1 Resilience tests on PROD: measure RTO and RPO for one failure at a time.
-# Runs on the LAPTOP (Git Bash) or in the DEV VM, from the office network (PROD accepts 119.148.18.62/32 only):
+# Runs on the LAPTOP (Git Bash) or in the DEV VM, from the office network (PROD accepts your own /32 only):
 #   bash scripts/resilience/rto-test.sh pod-kill     # delete one of the two backend pods
 #   bash scripts/resilience/rto-test.sh db-restart   # delete mysql-0; the StatefulSet recreates it on the same volume
 #   bash scripts/resilience/rto-test.sh reboot       # reboot the PROD node (what the CloudWatch reboot alarm does)
-# Env: PROD_HOST (default: terraform output node_public_ip) · SSH_KEY (default ~/.ssh/nexora-sirius-prod)
+# Env: PROD_HOST (default: terraform output node_public_ip) · SSH_KEY (default ~/.ssh/opsflow-practice)
 #      INTERVAL seconds between probes (default 1) · TIMEOUT seconds to wait for recovery (default 900)
 #
 # How it measures, from the user's side:
@@ -22,7 +22,7 @@ case "$SCENARIO" in pod-kill|db-restart|reboot) ;; *) echo "unknown scenario: $S
 cd "$(dirname "$0")/../.."
 
 PROD_HOST="${PROD_HOST:-$(terraform -chdir=terraform output -raw node_public_ip)}"
-SSH_KEY="${SSH_KEY:-$HOME/.ssh/nexora-sirius-prod}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/opsflow-practice}"
 INTERVAL="${INTERVAL:-1}"
 TIMEOUT="${TIMEOUT:-900}"
 URL="http://${PROD_HOST}:30080/health/ready"

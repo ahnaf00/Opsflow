@@ -2,7 +2,7 @@
 # UI changes are not saved back: edit k8s/monitoring/dashboards/*.json, commit, then run scripts/monitoring/deploy.sh.
 apiVersion: 1
 providers:
-  - name: sirius
+  - name: ahnaf
     orgId: 1
     folder: Nexora OpsFlow
     type: file

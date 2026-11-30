@@ -29,7 +29,7 @@ tests:
       - eval_time: 15m
         alertname: ProdSlowResponses
         exp_alerts:
-          - exp_labels: {severity: warning, team: sirius, env: prod}
+          - exp_labels: {severity: warning, team: ahnaf, env: prod}
             exp_annotations:
               summary: "PROD is answering slowly"
               description: "The slowest 5 in 100 PROD requests took longer than 1 second for 10 minutes."

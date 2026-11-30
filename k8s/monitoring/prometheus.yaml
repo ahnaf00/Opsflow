@@ -3,7 +3,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: prometheus-data
   namespace: monitoring
-  labels: { app: prometheus, team: sirius, env: dev }
+  labels: { app: prometheus, team: ahnaf, env: dev }
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: local-path
@@ -14,7 +14,7 @@ kind: Deployment
 metadata:
   name: prometheus
   namespace: monitoring
-  labels: { app: prometheus, team: sirius, env: dev }
+  labels: { app: prometheus, team: ahnaf, env: dev }
 spec:
   replicas: 1
   strategy: { type: Recreate }
@@ -22,7 +22,7 @@ spec:
     matchLabels: { app: prometheus }
   template:
     metadata:
-      labels: { app: prometheus, team: sirius, env: dev }
+      labels: { app: prometheus, team: ahnaf, env: dev }
     spec:
       serviceAccountName: prometheus
       securityContext:
@@ -70,7 +70,7 @@ kind: Service
 metadata:
   name: prometheus
   namespace: monitoring
-  labels: { app: prometheus, team: sirius, env: dev }
+  labels: { app: prometheus, team: ahnaf, env: dev }
 spec:
   type: NodePort
   selector: { app: prometheus }

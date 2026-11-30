@@ -9,8 +9,8 @@
 # the end (KEEP=1 keeps it for inspection). Prints PASS/FAIL per check and the measured restore time.
 set -euo pipefail
 NS="${NS:-opsflow-restore-test}"
-REGION="${AWS_REGION:-us-east-2}"
-BUCKET="${BACKUP_BUCKET:-nexora-sirius-backup-0408}"
+REGION="${AWS_REGION:-ap-southeast-2}"
+BUCKET="${BACKUP_BUCKET:-opsflow-ahnaf-backup-1130}"
 export KUBECONFIG="${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
 TMP=$(mktemp -d)
 
@@ -43,7 +43,7 @@ check "sha256 matches manifest" "$([ "$SHA" = "$(jq -r .sha256 "$TMP/manifest.js
 echo "Target:  namespace $NS, throwaway mysql:8.4 pod (emptyDir)"
 kubectl delete ns "$NS" --ignore-not-found --wait=true >/dev/null
 kubectl create ns "$NS" >/dev/null
-kubectl label ns "$NS" team=sirius purpose=restore-test >/dev/null
+kubectl label ns "$NS" team=ahnaf purpose=restore-test >/dev/null
 kubectl -n "$NS" create secret generic restore-root --from-literal=password="$(openssl rand -hex 16)" >/dev/null
 kubectl apply -f - >/dev/null <<YAML
 apiVersion: v1
@@ -51,7 +51,7 @@ kind: Pod
 metadata:
   name: mysql-restore
   namespace: ${NS}
-  labels: { app: opsflow-mysql-restore, team: sirius, env: restore-test }
+  labels: { app: opsflow-mysql-restore, team: ahnaf, env: restore-test }
 spec:
   restartPolicy: Never
   containers:

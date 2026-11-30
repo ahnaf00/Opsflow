@@ -1,9 +1,9 @@
 {
-  "uid": "sirius-opsflow-overview",
+  "uid": "ahnaf-opsflow-overview",
   "title": "OpsFlow at a glance",
-  "description": "Plain-language status of OpsFlow for everyone. Technical details: dashboard 'Nexora OpsFlow - Team Sirius'. Dashboard as code: k8s/monitoring/dashboards/.",
+  "description": "Plain-language status of OpsFlow for everyone. Technical details: dashboard 'Nexora OpsFlow - Team Ahnaf'. Dashboard as code: k8s/monitoring/dashboards/.",
   "tags": [
-    "team:sirius",
+    "team:ahnaf",
     "opsflow",
     "overview"
   ],
@@ -27,7 +27,7 @@
     {
       "title": "Technical details",
       "type": "link",
-      "url": "/d/sirius-opsflow",
+      "url": "/d/ahnaf-opsflow",
       "icon": "dashboard",
       "targetBlank": false
     }

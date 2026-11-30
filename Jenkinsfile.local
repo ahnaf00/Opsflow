@@ -1,4 +1,4 @@
-// Team Sirius - OpsFlow pipeline, LOCAL variant (paste into Jenkins: Definition = Pipeline script)
+// Team Ahnaf - OpsFlow pipeline, LOCAL variant (paste into Jenkins: Definition = Pipeline script)
 // Same stages as the Jenkinsfile on main, including Push to ECR; builds the repo shared by Vagrant at /vagrant.
 // Commit before running: ECR tags are immutable, and the tag uses the last commit's SHA even if files changed.
 // Never commit this file as Jenkinsfile.
@@ -18,8 +18,8 @@ pipeline {
     FRONTEND_IMAGE  = 'opsflow-frontend'
     TRIVY_IMAGE     = 'aquasec/trivy:0.76.2'
     AWSCLI_IMAGE    = 'amazon/aws-cli:2.22.0'  // AWS CLI as a container: nothing installed in the VM
-    AWS_REGION      = 'us-east-2'              // Team Sirius region (AWS Usage Guidelines 3.1)
-    ECR_PREFIX      = 'opsflow-sirius'         // ECR repos: opsflow-sirius-backend / -frontend (Guidelines 5.1)
+    AWS_REGION      = 'ap-southeast-2'              // Team Ahnaf region (AWS Usage Guidelines 3.1)
+    ECR_PREFIX      = 'opsflow-ahnaf'         // ECR repos: opsflow-ahnaf-backend / -frontend (Guidelines 5.1)
   }
 
   stages {
@@ -161,7 +161,7 @@ pipeline {
 
     stage('Push to ECR') {
       steps {
-        // Pushes as IAM user nexora-sirius-ci; its key lives only in the Jenkins credential store (ID aws-ecr-push)
+        // Pushes as IAM user nexora-ahnaf-ci; its key lives only in the Jenkins credential store (ID aws-ecr-push)
         withCredentials([usernamePassword(credentialsId: 'aws-ecr-push',
                          usernameVariable: 'AWS_ACCESS_KEY_ID',
                          passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {

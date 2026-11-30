@@ -5,9 +5,9 @@
 # Logs:    ONE source, the OpsFlow backend in opsflow-prod, shipped by the CloudWatch agent with the
 #          instance role (scripts/prod/cloudwatch-agent.sh). Terraform owns the log group and its retention,
 #          so the role never needs logs:CreateLogGroup or logs:PutRetentionPolicy (iam.tf).
-# Alarms:  nexora-sirius-ec2-recover  AWS hardware fault  -> move the node to healthy hardware (required)
-#          nexora-sirius-ec2-reboot   the node itself hangs -> reboot it (justified below and in A-25)
-# Notify:  optional SNS topic nexora-sirius-alerts, only when var.alert_email is set.
+# Alarms:  nexora-ahnaf-ec2-recover  AWS hardware fault  -> move the node to healthy hardware (required)
+#          nexora-ahnaf-ec2-reboot   the node itself hangs -> reboot it (justified below and in A-25)
+# Notify:  optional SNS topic nexora-ahnaf-alerts, only when var.alert_email is set.
 
 # ---- Log group (D4-03.1) ---------------------------------------------------------------------------------
 

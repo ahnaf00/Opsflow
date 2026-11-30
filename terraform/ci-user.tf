@@ -1,10 +1,10 @@
 # D3-05.2 IAM user for Jenkins (AWS Usage Guidelines 2.3, 5.3). Jenkins must never use an engineer's key.
 #
-# - Named nexora-sirius-ci, with the team permissions boundary and TeamName = sirius, or AWS refuses it.
+# - Named nexora-ahnaf-ci, tagged TeamName = ahnaf.
 # - May only log in to ECR, push to and read the two OpsFlow repositories (read is needed to add the
 #   release tag v1.0.x to an existing image on promotion, Day 4). Nothing else.
-# - Its access key is NOT created here, so it never lands in Terraform state. Create it once with the CLI and
-#   paste it only into the Jenkins credential store (terraform/README.md). Record the user name, never the key.
+# - Its access key is NOT created here, so it never lands in Terraform state. scripts/practice/sync.sh
+#   makes it after apply and puts it only into the Jenkins credential store. It is never printed.
 
 data "aws_iam_policy_document" "ci_ecr_push" {
   statement {
@@ -33,6 +33,7 @@ data "aws_iam_policy_document" "ci_ecr_push" {
 resource "aws_iam_user" "ci" {
   name                 = "${local.team_prefix}-ci"
   permissions_boundary = local.permissions_boundary_arn
+  force_destroy        = true # its access key is made outside Terraform (scripts/practice/sync.sh); destroy must still work
 
   tags = merge(local.iam_tags, { Name = "${local.team_prefix}-ci" })
 }

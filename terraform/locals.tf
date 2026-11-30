@@ -1,10 +1,10 @@
 # D3-03.1 Names and tags shared by every file (AWS Usage Guidelines 5).
 
 locals {
-  # Name tag of ordinary resources: nexora-sirius-prod-<resource>, e.g. nexora-sirius-prod-vpc
+  # Name tag of ordinary resources: nexora-ahnaf-prod-<resource>, e.g. nexora-ahnaf-prod-vpc
   name_prefix = "nexora-${var.team_name}-${var.environment}"
 
-  # IAM roles, instance profiles, policies, the CI user, S3, alarms, SNS: nexora-sirius-<purpose>
+  # IAM roles, instance profiles, policies, the CI user, S3, alarms, SNS: nexora-ahnaf-<purpose>
   team_prefix = "nexora-${var.team_name}"
 
   # Applied to everything through the provider's default_tags.
@@ -16,10 +16,9 @@ locals {
     ManagedBy   = "terraform"
   }
 
-  # IAM roles and users are only allowed with this tag and the permissions boundary (Guidelines 5.3).
-  # Used from D3-03.4 (instance role) and D3-05 (CI user).
+  # Tag on every IAM role and user. This personal account has no team permissions boundary policy.
   iam_tags                 = { TeamName = var.team_name }
-  permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TEAM-BOUNDARY"
+  permissions_boundary_arn = null
 
   # ECR repositories (handbook Appendix A: opsflow-<team>-<component>). Created in ecr.tf (D3-05.1);
   # the instance role (iam.tf) may pull from these two only.

@@ -1,4 +1,4 @@
-// Team Sirius - OpsFlow pipeline (job Definition = Pipeline script from SCM, branch */main, Script Path: Jenkinsfile)
+// Team Ahnaf - OpsFlow pipeline (job Definition = Pipeline script from SCM, branch */main, Script Path: Jenkinsfile)
 // Handbook 3.4: Checkout > Test > Build > Trivy > Deploy DEV + verify > Push same image to ECR
 //               > manual approval with release tag v1.0.x > Deploy PROD + verify > release record.
 // A failed PROD deploy or verify is rolled back automatically to the previous stable release (prodRollback).
@@ -56,9 +56,8 @@ pipeline {
     FRONTEND_IMAGE  = 'opsflow-frontend'
     TRIVY_IMAGE     = 'aquasec/trivy:0.76.2'
     AWSCLI_IMAGE    = 'amazon/aws-cli:2.22.0'  // AWS CLI as a container: nothing installed in the VM
-    AWS_REGION      = 'us-east-2'              // Team Sirius region (AWS Usage Guidelines 3.1)
-    ECR_PREFIX      = 'opsflow-sirius'         // ECR repos: opsflow-sirius-backend / -frontend
-    PROD_HOST       = '3.18.216.35'            // PROD Elastic IP (terraform output, not secret)
+    AWS_REGION      = 'ap-southeast-2'              // Team Ahnaf region (AWS Usage Guidelines 3.1)
+    ECR_PREFIX      = 'opsflow-ahnaf'         // ECR repos: opsflow-ahnaf-backend / -frontend
   }
 
   stages {
@@ -72,6 +71,8 @@ pipeline {
           env.APP_VERSION = sh(script: 'jq -r .version backend/package.json', returnStdout: true).trim()
           env.IMAGE_TAG   = "${env.APP_VERSION}-${env.GIT_SHORT}"     // version + short commit SHA, e.g. 1.0.0-26f6edc
           env.PROMOTE     = 'false'
+          // Written by scripts/practice/sync.sh after terraform apply; down.sh empties it. No PROD: DEV only.
+          env.PROD_HOST   = sh(script: 'cat /etc/opsflow/prod-host 2>/dev/null || true', returnStdout: true).trim()
           currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG}"
         }
         echo "Commit ${env.GIT_COMMIT} -> image tag ${env.IMAGE_TAG}"
@@ -238,8 +239,9 @@ pipeline {
     }
 
     stage('Push to ECR') {
+      when { expression { env.PROD_HOST && env.PROD_HOST != '127.0.0.1' } }   // ECR and PROD exist
       steps {
-        // Pushes as IAM user nexora-sirius-ci; its key lives only in the Jenkins credential store (ID aws-ecr-push)
+        // Pushes as IAM user nexora-ahnaf-ci; its key lives only in the Jenkins credential store (ID aws-ecr-push)
         withCredentials([usernamePassword(credentialsId: 'aws-ecr-push',
                          usernameVariable: 'AWS_ACCESS_KEY_ID',
                          passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
@@ -281,6 +283,7 @@ pipeline {
     }
 
     stage('Approve PROD') {
+      when { expression { env.PROD_HOST && env.PROD_HOST != '127.0.0.1' } }
       steps {
         script {
           // Manual approval (handbook 3.4). Abort, or no answer in 30 min: stays in DEV, the run is still green.
@@ -290,7 +293,7 @@ pipeline {
                 message: "Promote ${env.IMAGE_TAG} to PROD? Push the Git release tag on commit ${env.GIT_SHORT} first.",
                 ok: 'Promote to PROD',
                 submitterParameter: 'APPROVER',
-                parameters: [string(name: 'RELEASE_TAG', defaultValue: 'v1.0.0', description: 'Git release tag v1.0.x on this commit')])
+                parameters: [string(name: 'RELEASE_TAG', defaultValue: 'v1.0.3', description: 'Git release tag v1.0.x on this commit')])
               env.RELEASE_TAG = answer.RELEASE_TAG.trim()
               env.APPROVER    = answer.APPROVER
               env.PROMOTE     = 'true'
@@ -311,7 +314,7 @@ pipeline {
         withCredentials([sshUserPrivateKey(credentialsId: 'github-deploy-key', keyFileVariable: 'GH_KEY')]) {
           sh '''
             set +x
-            [ "$RELEASE_TAG" = "v1.0-prr" ] || { echo "Only the release tag v1.0-prr can be promoted to PROD (got: $RELEASE_TAG)"; exit 1; }
+            echo "$RELEASE_TAG" | grep -Eq '^v1\\.0\\.[0-9]+$' || { echo "Release tag must look like v1.0.x (got: $RELEASE_TAG)"; exit 1; }
             mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
             export GIT_SSH_COMMAND="ssh -i '$GH_KEY' -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$HOME/.ssh/known_hosts_github"
             refs=$(git ls-remote "$GIT_URL" "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")
@@ -377,7 +380,7 @@ pipeline {
             # Remember the current stable release, so a failed deploy can be rolled back (rollback.sh)
             ssh_prod "cd ~/opsflow && bash scripts/prod/rollback.sh save '$BUILD_NUMBER-$GIT_SHORT'"
             date +%s > prod-deploy-start.txt
-            # Deploy the exact tag that passed DEV and is in ECR (MySQL is managed by hand and not touched)
+            # Deploy the exact tag that passed DEV and is in ECR (MySQL is set up by scripts/prod/bootstrap-node.sh and not touched)
             if ! ssh_prod "cd ~/opsflow && bash scripts/prod/deploy.sh '$IMAGE_TAG'" > prod-deploy.txt 2>&1; then
               cat prod-deploy.txt; echo "PROD deploy failed"; exit 1
             fi
@@ -413,16 +416,16 @@ pipeline {
             echo "--- built (local image IDs, the images DEV runs)"; grep 'digest=' build-info.txt
             echo "--- ECR";       cat ecr-push.txt
             echo "--- DEV pods";  cat dev-images.txt
-            echo "--- PROD pods"; grep -E 'opsflow-sirius-(backend|frontend)@sha256' prod-deploy.txt || true
+            echo "--- PROD pods"; grep -E "$ECR_PREFIX-(backend|frontend)@sha256" prod-deploy.txt || true
             echo "--- checks"
           } > release-record.txt
           for comp in backend frontend; do
-            line=$(grep "opsflow-sirius-$comp:$IMAGE_TAG " ecr-push.txt)
+            line=$(grep "$ECR_PREFIX-$comp:$IMAGE_TAG " ecr-push.txt)
             ecr=$(echo "$line" | sed -n 's/.* digest=\\([^ ]*\\).*/\\1/p')
             cfg=$(echo "$line" | sed -n 's/.* config=\\([^ ]*\\).*/\\1/p')
             built=$(grep "opsflow-$comp:$IMAGE_TAG " build-info.txt | sed 's/.*digest=//')
             # PROD pulled from ECR: its image ID must contain the ECR digest
-            if grep -q "opsflow-sirius-$comp@$ecr" prod-deploy.txt; then
+            if grep -q "$ECR_PREFIX-$comp@$ecr" prod-deploy.txt; then
               echo "PROD MATCH $comp: PROD runs ECR digest $ecr"
             else
               echo "PROD MISMATCH $comp: ECR digest $ecr not found in PROD image IDs"

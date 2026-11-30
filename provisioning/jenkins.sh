@@ -1,30 +1,36 @@
 #!/usr/bin/env bash
 # Jenkins LTS as code: package + plugins (plugins.txt) + config (JCasC). Safe to re-run.
 set -euo pipefail
-: "${JENKINS_ADMIN_PASSWORD:?Set JENKINS_ADMIN_PASSWORD on the host before vagrant up}"
+# Admin password: from the host folder ~/.opsflow-practice (scripts/practice/init.sh), or JENKINS_ADMIN_PASSWORD
+pwfile=/home/vagrant/.opsflow/jenkins-admin-password
+if [ -z "${JENKINS_ADMIN_PASSWORD:-}" ] && [ -s "$pwfile" ]; then JENKINS_ADMIN_PASSWORD="$(tr -d '\r\n' < "$pwfile")"; fi
+: "${JENKINS_ADMIN_PASSWORD:?Run scripts/practice/init.sh on the host before vagrant up}"
 PM_VERSION="2.13.2"   # plugin-installation-manager-tool release
-export DEBIAN_FRONTEND=noninteractive
+. /vagrant/provisioning/retry.sh
 
 # Java 21 + Jenkins package
-apt-get install -y fontconfig openjdk-21-jre-headless
+retry $APT install -y fontconfig openjdk-21-jre-headless
 install -d /etc/apt/keyrings
-curl -fsSL -o /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+retry curl -fsSL --connect-timeout 20 -o /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
 echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" \
   > /etc/apt/sources.list.d/jenkins.list
-apt-get update -y
-apt-get install -y jenkins
+retry $APT update -y
+retry $APT install -y jenkins
 systemctl stop jenkins
 
 # Plugins from jenkins/plugins.txt
-curl -fsSL -o /opt/jenkins-plugin-manager.jar \
+retry curl -fsSL --connect-timeout 20 -o /opt/jenkins-plugin-manager.jar \
   "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/${PM_VERSION}/jenkins-plugin-manager-${PM_VERSION}.jar"
-java -jar /opt/jenkins-plugin-manager.jar --war /usr/share/java/jenkins.war \
+retry java -jar /opt/jenkins-plugin-manager.jar --war /usr/share/java/jenkins.war \
   --plugin-download-directory /var/lib/jenkins/plugins --plugin-file /vagrant/jenkins/plugins.txt
 chown -R jenkins:jenkins /var/lib/jenkins/plugins
 
 # JCasC config
 install -d -o jenkins -g jenkins /var/lib/jenkins/casc
 install -m 640 -o jenkins -g jenkins /vagrant/jenkins/casc.yaml /var/lib/jenkins/casc/jenkins.yaml
+
+# Pipeline credentials and the PROD address (casc.yaml reads them)
+bash /vagrant/provisioning/secrets.sh
 
 # Service settings: no setup wizard, JCasC path, admin password (root-only file, never in Git)
 install -d /etc/systemd/system/jenkins.service.d
@@ -50,5 +56,6 @@ install -m 600 -o jenkins -g jenkins /etc/rancher/k3s/k3s.yaml /var/lib/jenkins/
 systemctl daemon-reload
 systemctl enable jenkins
 systemctl restart jenkins
-for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:8080/login && break; sleep 5; done
+for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:8080/login 2>/dev/null && break; sleep 5; done
+curl -fsS -o /dev/null http://localhost:8080/login || { journalctl -u jenkins -n 40 --no-pager; exit 1; }
 echo "jenkins: up on http://192.168.56.10:8080"

@@ -6,3 +6,5 @@ credentials-binding
 pipeline-stage-view
 timestamper
 ws-cleanup
+job-dsl
+plain-credentials

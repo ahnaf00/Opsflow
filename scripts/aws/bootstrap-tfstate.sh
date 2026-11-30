@@ -10,9 +10,9 @@
 set -euo pipefail
 
 OWNER="${1:?usage: bootstrap-tfstate.sh <owner>   e.g. ahnaf.anan}"
-BUCKET="nexora-sirius-tfstate-0408"   # must match terraform/backend.tf
-REGION="us-east-2"
-PROFILE="${AWS_PROFILE:-nexora}"
+BUCKET="opsflow-ahnaf-tfstate-1130"   # must match terraform/backend.tf
+REGION="ap-southeast-2"
+PROFILE="${AWS_PROFILE:-personal}"
 
 awsc() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
 
@@ -30,7 +30,7 @@ fi
 
 echo "Tagging (Guidelines 5.2)"
 awsc s3api put-bucket-tagging --bucket "$BUCKET" --tagging \
-  "TagSet=[{Key=Team,Value=t05-sirius},{Key=Project,Value=nexora-opsflow},{Key=Environment,Value=prod},{Key=Owner,Value=${OWNER}},{Key=ManagedBy,Value=terraform},{Key=Name,Value=${BUCKET}}]"
+  "TagSet=[{Key=Team,Value=ahnaf},{Key=Project,Value=nexora-opsflow},{Key=Environment,Value=prod},{Key=Owner,Value=${OWNER}},{Key=ManagedBy,Value=terraform},{Key=Name,Value=${BUCKET}}]"
 
 echo "Blocking all public access"
 awsc s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \

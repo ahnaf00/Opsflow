@@ -18,7 +18,7 @@ locals {
     [for p in var.monitoring_ports : { name = "metrics-${p}", port = p, desc = "Prometheus scrape from the DEV VM via the office IP (A-09)" }],
   )
 
-  # One rule per service and approved source, e.g. "app 119.148.18.62/32".
+  # One rule per service and approved source, e.g. "app 203.0.113.10/32".
   node_ingress_rules = {
     for r in flatten([
       for svc in local.node_services : [for cidr in var.admin_cidrs : merge(svc, { cidr = cidr })]

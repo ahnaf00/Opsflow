@@ -5,10 +5,10 @@
 # Backend blocks cannot use variables, so the values are written here.
 terraform {
   backend "s3" {
-    bucket       = "nexora-sirius-tfstate-0408"
+    bucket       = "opsflow-ahnaf-tfstate-1130"
     key          = "prod/terraform.tfstate"
-    region       = "us-east-2"
-    profile      = "nexora"
+    region       = "ap-southeast-2"
+    profile      = "personal"
     encrypt      = true
     use_lockfile = true
   }

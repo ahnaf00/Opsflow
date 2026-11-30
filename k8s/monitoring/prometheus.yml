@@ -14,7 +14,7 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
-        labels: { team: sirius, env: dev }
+        labels: { team: ahnaf, env: dev }
 
   - job_name: opsflow-backend
     metrics_path: /metrics
@@ -49,7 +49,7 @@ scrape_configs:
       - source_labels: [__meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
         action: keep
         regex: kubernetes;https
-      - { target_label: team, replacement: sirius }
+      - { target_label: team, replacement: ahnaf }
       - { target_label: env, replacement: dev }
 
   - job_name: kubernetes-nodes
@@ -69,7 +69,7 @@ scrape_configs:
         regex: (.+)
         target_label: __metrics_path__
         replacement: /api/v1/nodes/$1/proxy/metrics
-      - { target_label: team, replacement: sirius }
+      - { target_label: team, replacement: ahnaf }
       - { target_label: env, replacement: dev }
 
   - job_name: kubernetes-cadvisor
@@ -89,14 +89,14 @@ scrape_configs:
         regex: (.+)
         target_label: __metrics_path__
         replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
-      - { target_label: team, replacement: sirius }
+      - { target_label: team, replacement: ahnaf }
       - { target_label: env, replacement: dev }
 
   - job_name: kube-state-metrics
     honor_labels: true
     static_configs:
       - targets: ["kube-state-metrics.monitoring.svc:8080"]
-        labels: { team: sirius, env: dev }
+        labels: { team: ahnaf, env: dev }
 
   - job_name: node-exporter
     kubernetes_sd_configs:
@@ -109,23 +109,23 @@ scrape_configs:
         regex: node-exporter
       - source_labels: [__meta_kubernetes_pod_node_name]
         target_label: node
-      - { target_label: team, replacement: sirius }
+      - { target_label: team, replacement: ahnaf }
       - { target_label: env, replacement: dev }
 
   - job_name: prod-node
     static_configs:
-      - targets: ["3.18.216.35:9100"]
-        labels: { team: sirius, env: prod, node: opsflow-prod }
+      - targets: ["PROD_HOST:9100"]
+        labels: { team: ahnaf, env: prod, node: opsflow-prod }
 
   - job_name: prod-backend
     metrics_path: /metrics
     static_configs:
-      - targets: ["3.18.216.35:30080"]
-        labels: { team: sirius, env: prod }
+      - targets: ["PROD_HOST:30080"]
+        labels: { team: ahnaf, env: prod }
 
   # D5-01.1 PROD workload health (pod restarts, ready replicas): kube-state-metrics on NodePort 30081, office /32 only
   - job_name: prod-kube-state-metrics
     honor_labels: true
     static_configs:
-      - targets: ["3.18.216.35:30081"]
-        labels: { team: sirius, env: prod }
+      - targets: ["PROD_HOST:30081"]
+        labels: { team: ahnaf, env: prod }

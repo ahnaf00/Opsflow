@@ -1,10 +1,9 @@
 # D3-03.4 Least-privilege IAM role and instance profile for the PROD node (AWS Usage Guidelines 2.4, 5.3).
 #
 # The instance gets its AWS permissions from this role: no access keys are ever stored on the server.
-# AWS only allows the role because it is named nexora-sirius-*, carries the team permissions boundary and
-# the tag TeamName = sirius. The boundary caps what the role can ever do; the policy below grants only:
+# The policy below grants only:
 #   - ECR: get a login token (cannot be limited to a repository) and pull from the two OpsFlow repositories
-#   - CloudWatch Logs: write log streams in /nexora/sirius/* (the log group itself is created by Terraform)
+#   - CloudWatch Logs: write log streams in /nexora/ahnaf/* (the log group itself is created by Terraform)
 #   - S3 (D5-03, DR-5): write and read MySQL backups under opsflow/ in the backup bucket; no delete
 #     (old backups are removed by the bucket's lifecycle rule, so the node cannot wipe them)
 # Nothing else: no ECR push (that is the CI user, D3-05), no EC2, IAM or SSM access, no other bucket.
@@ -81,7 +80,7 @@ data "aws_iam_policy_document" "ec2_access" {
 
 resource "aws_iam_role" "ec2" {
   name                 = "${local.team_prefix}-ec2"
-  description          = "OpsFlow PROD node: pull OpsFlow images from ECR, write /nexora/sirius logs"
+  description          = "OpsFlow PROD node: pull OpsFlow images from ECR, write /nexora/ahnaf logs"
   assume_role_policy   = data.aws_iam_policy_document.ec2_assume.json
   permissions_boundary = local.permissions_boundary_arn
 
