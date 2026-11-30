@@ -18,7 +18,7 @@ put prod-host 127.0.0.1 /etc/opsflow root 644      # 127.0.0.1 = no PROD up: the
 put admin-ip  127.0.0.1 /etc/opsflow root 644
 if [ -s "$SRC/smtp-password" ]; then put smtp-password "" /etc/opsflow root 600; fi
 
-before="$(cat "$DST"/* 2>/dev/null | sha256sum)"
+before="$({ cat "$DST"/* 2>/dev/null || true; } | sha256sum)"   # the folder is missing on a first run
 install -d -m 700 -o jenkins -g jenkins "$DST"
 put github-deploy-key   not-set "$DST" jenkins 400
 put prod-ssh            not-set "$DST" jenkins 400
