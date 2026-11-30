@@ -30,9 +30,9 @@ Vagrant.configure("2") do |config|
 
   config.vm.provision "jenkins", type: "shell", path: "provisioning/jenkins.sh",
     env: { "JENKINS_ADMIN_PASSWORD" => ENV.fetch("JENKINS_ADMIN_PASSWORD", "") }
+  # Only for scripts/practice/sync.sh: new PROD address and keys. Stays before monitoring: Vagrant runs in this order
+  config.vm.provision "secrets", type: "shell", run: "never", path: "provisioning/secrets.sh"
+
   config.vm.provision "monitoring", type: "shell",
     inline: "cd /vagrant && KUBECONFIG=/etc/rancher/k3s/k3s.yaml bash scripts/monitoring/deploy.sh"
-
-  # Only for scripts/practice/sync.sh: new PROD address and keys without a full provision
-  config.vm.provision "secrets", type: "shell", run: "never", path: "provisioning/secrets.sh"
 end
